@@ -116,8 +116,9 @@ the hint and does not stop the clock or spend the turn.
 
 Before submitting, B pauses the countdown when you leave the question.
 Reopening it on the same turn resumes the remaining time. The settings
-screen also pauses it. Battle menus, animations, forced moves, actions
-without a quiz and the unscored PRACTICE mode are untimed.
+screen also pauses it. Battle menus, animations, forced moves and actions
+without a quiz are untimed. PRACTICE has no timer and costs no turn.
+Quizdex still records the first result on each new Practice card.
 
 QUIZ TURNS
 
@@ -187,9 +188,10 @@ ordinary trainer outside a Gym. Let the two seconds pass. Check for one
 missed turn, then choose FIGHT again and answer the same question. Restore
 SLOW SEC to 10. Try an ordinary wild battle to check that no clock appears.
 
-A missed question is prioritised at the next encounter on that topic, even
-if the battle ended before you could retry. The battle retry queue lasts for
-this play session. The separate Quizdex history persists across sessions.
+A wrong choice queues the question for a later encounter on that topic,
+even if you get the retry right. A timeout alone does not queue it.
+The queue lasts for this play session. Quizdex keeps its own history
+across sessions, including timeouts.
 
 OTHER SUBJECTS
 

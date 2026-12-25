@@ -57,6 +57,10 @@ The optional **QuestionID** column identifies each question within its topic. Ke
 
 See the [full play guide](book_battlers/README.txt) for controls, practice mode, move selection and troubleshooting.
 
-## Tests
+## Development
+
+Start from `main` for Pokequiz and Quizdex. The [development guide](docs/DEVELOPMENT.md) maps the Lua modules, explains how retries and learner profiles work, and includes a repeatable playtest. [AGENTS.md](AGENTS.md) gives Codex the project conventions and checks for making changes.
+
+### Tests
 
 Run `lua tests/quizdex.lua` from the repository root with Lua 5.3 or newer. The tests use simulated battles, input, graphics and storage. They do not require a ROM.
