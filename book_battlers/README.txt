@@ -1,7 +1,7 @@
-BOOK BATTLERS   |   GEN1RECOMP PLAYTEST   |   0.3.1
+BOOK BATTLERS   |   GEN1RECOMP PLAYTEST   |   0.4.0
 
 This is an experimental, opt-in mod. It contains 36 primary maths questions
-and the Lua files that run the quiz. It needs a working Gen1Recomp installation
+and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
 with your own supported Red, Blue or Yellow game already imported. No game,
 ROM, sprites, music, saved progress or network services are included.
 
@@ -10,14 +10,16 @@ UPGRADING FROM PREVIOUS VERSIONS
 Close the game. Move the old book_battlers folder outside mods as a backup,
 then install the new folder. If you edited questions.csv, copy your old CSV
 into the new folder. Do not leave both copies in mods. This version keeps
-the same CSV format and timer settings as 0.3.0.
+the same CSV format and timer settings as 0.3.1. If your questions.csv
+is a copy of the previous physics pack, use the new default questions.csv
+to see both maths and the updated physics pack. Keep your old file backed up.
 
 The hint screen shows the question above the shaded hint. Press A for
 more pages and Left to reread earlier text. On the last page, A continues
 the turn. B skips the remaining pages and continues the turn immediately.
 
 The mod declares engine_internals because it calls Gen1Recomp's music
-player directly. It does not edit the game's files. If the map track
+player and uses its mod settings writer. If the map track
 continues, check the game log for a missing track or playback warning.
 The mod includes no music files.
 
@@ -32,9 +34,11 @@ FIRST PLAY
    Install just one copy.
 3. Reopen the launcher. Open MODS, choose the game under Show for, and enable
    Book Battlers. Launch the game. If prompted, use APPLY & RESTART.
-4. Press F10, select Book Battlers and open OPTIONS. Use up/down to pick a
-   setting, left/right to change it and B to go back. Set the topic between
-   encounters. If the entry is missing, check for an extra layer of folders.
+4. Load a save and open START on the map. Scroll to QUIZ. Use Up and Down
+   to pick a setting, Left and Right to change it and B to return. A cycles
+   choices or adds five seconds. Changes save immediately. The four Pika
+   topics cover fields, circuits, flux and power for Year 12. For longer
+   calculations, increase all three timers or use PRACTICE.
 5. Choose FIGHT in an ordinary encounter. The question panel names the move.
    All four answers use that move. Before answering, B takes you back to the
    command menu for switching, items, catching or running.
@@ -108,9 +112,15 @@ question and highlighted answer. A advances long text, left goes back a page.
 B (X or Backspace) backs out before answering. Once you submit a wrong answer,
 B dismisses its hint and plays the turn. Remapped controls follow the game.
 
-F10 SETTINGS
+QUIZ AND F10 SETTINGS
 
-TOPIC       Choose Addition, Subtraction, Times tables, Division or a topic
+START > QUIZ on the map and F10 > Book Battlers > OPTIONS share settings.
+Use F10 for Reset Defaults or if the settings writer is unavailable.
+The original F10 Mod Manager and the launcher still control activation.
+The timer rows Trainers, Gym / rival and Finals correspond to SLOW SEC,
+FAST SEC and EXTRA FAST SEC in F10.
+
+TOPIC       Choose maths, one of the four Pika topics or a topic
             from your own file.
 QUIZ        FIGHT opens a quiz after you choose Fight. This is the default.
             AUTO opens the quiz at the command menu with automatic moves.
@@ -140,6 +150,13 @@ OTHER SUBJECTS
 Close the game. Keep a backup of questions.csv, then edit it in a spreadsheet
 or replace it with your own copy from the browser prototype. Use UTF-8 CSV.
 One file can contain many topics. A fresh launch reads the new file.
+The optional question_sets/Pikachu-Storm-Year12.csv adds four topics.
+When two topics have the same name, questions.csv takes priority.
+
+Up to five lines fit above the answers. Write the facts first, then a
+full stop and a space, then the question ending in a question mark.
+When both parts fit, the final question appears on a green background.
+State assumptions in the question itself. Save hints for solving steps.
 
 Keep the headings Topic, Question, A, B, C, D, Correct, Hint.
 Give each row a topic name and four different answers. Put the original letter
@@ -165,6 +182,10 @@ To go back to standard battles, disable Book Battlers in MODS and restart.
 That does not undo XP, catches, money or other game progress already saved.
 
 CHECKS
+
+Version 0.4.0 was checked with simulated input and graphics, including
+both CSV files, all 76 questions, menu navigation and the Gen1Recomp
+settings writer. No live ROM test was performed.
 
 Version 0.3.1 was checked with simulated audio and graphics.
 The following checks applied to version 0.3.0.

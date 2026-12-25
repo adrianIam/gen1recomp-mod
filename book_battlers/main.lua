@@ -11,20 +11,37 @@ return function(mod)
   local makeDeck = part("deck.lua")
   local Timer = part("timers.lua")
   local bank = Q.read(mod:read("questions.csv"))
+  -- A local topic always takes precedence, including an older copy of the pack.
+  local extra=mod:read("question_sets/Pikachu-Storm-Year12.csv")
+  if extra then
+    local ok,pack=pcall(Q.read,extra)
+    if ok then
+      for _,name in ipairs(pack.names) do
+        if not bank.byTopic[name] then
+          bank.names[#bank.names+1]=name
+          bank.byTopic[name]=pack.byTopic[name]
+        end
+      end
+    else
+      mod.log:warn("Skipping Pikachu Storm: %s",tostring(pack))
+    end
+  end
   local roll = Q.random(os.time())
   local screenId = "BookBattlersQuiz"
   local choices = {}
   for i,name in ipairs(bank.names) do
     choices[i] = {name, name}
   end
-  mod.options:define({
+  local settings={
     {key="topic",label="TOPIC",type="choice",default=bank.names[1],choices=choices},
     {key="mode",label="QUIZ",type="choice",default="fight",
       choices={{"FIGHT","fight"},{"AUTO","auto"},{"PRACTICE","practice"}}},
     {key="attack",label="MOVE",type="choice",default="auto",
       choices={{"AUTO","auto"},{"PICK","pick"}}},
     Timer.settings[1],Timer.settings[2],Timer.settings[3],
-  })
+  }
+  mod.options:define(settings)
+  part("settings.lua")(mod,settings,view,bank)
 
   local encounters = setmetatable({}, {__mode="k"})
   local checkMusic=part("music.lua")(mod,encounters)

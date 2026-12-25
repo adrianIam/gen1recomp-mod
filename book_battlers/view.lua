@@ -130,6 +130,118 @@ local function drawReader(r,clock)
   line(footer,6,128,149,white)
 end
 
+-- Balance short paragraphs without creating extra lines. Keep measured
+-- quantities together. Long custom entries still use the paged reader.
+local units={m=true,s=true,V=true,A=true,T=true,kg=true,kV=true,MV=true,
+  MW=true,ms=true,mC=true,mWb=true,["µC"]=true,["µF"]=true,["Ω"]=true,
+  ["kΩ"]=true,["kV/m"]=true,["m/s"]=true,["m/s²"]=true}
+local function balanced(text)
+  if #text>240 then return wrap(text,146) end
+  local words={}
+  for word in text:gmatch("%S+") do
+    local last=words[#words]
+    if last and last:match("%d$") and units[(word:gsub("[.,?)]*$",""))] then
+      words[#words]=last.." "..word
+    else
+      words[#words+1]=word
+    end
+  end
+  local font=getFont()
+  local cost,stop={[#words+1]=0},{}
+  for i=#words,1,-1 do
+    local str=""
+    for j=i,#words do
+      str=str=="" and words[j] or str.." "..words[j]
+      local w=font:getWidth(str)
+      if w>146 then break end
+      local score=100000+(146-w)^2+cost[j+1]
+      if not cost[i] or score<cost[i] then cost[i],stop[i]=score,j end
+    end
+    if not stop[i] then return wrap(text,146) end
+  end
+  local lines,i={},1
+  while i<=#words do
+    lines[#lines+1]=table.concat(words," ",i,stop[i])
+    i=stop[i]+1
+  end
+  return lines
+end
+
+-- Keep the last question separate from the givens when there is room.
+-- A period must be followed by whitespace, so 0.4 and 7.5 stay intact.
+local function layout(q)
+  if q.layout then return q.layout end
+  local prompt=clean(q.prompt)
+  local given,ask=prompt:match("^(.*%.)%s+([^?]+%?)$")
+  local lines=wrap(prompt,146)
+  local focus
+  if given then
+    local a,b=balanced(given),balanced(ask)
+    if #a+#b<=5 then
+      lines=a
+      focus=#a+1
+      for _,v in ipairs(b) do lines[#lines+1]=v end
+    end
+  end
+  local compact=not focus and #wrap(prompt,83)<=3
+  if compact then lines=wrap(prompt,83) end
+  q.layout={lines=lines,focus=focus,width=compact and 93 or 160}
+  return q.layout
+end
+
+local function promptPanel(state)
+  local p=layout(state.card)
+  local w=math.max(p.width,math.min(160,getFont():getWidth(state.title)+(state.clock and 36 or 8)))
+  local count=math.min(5,#p.lines)
+  local h=math.max(3,count)*12+20
+  box(0,0,w,h,ink)
+  box(2,16,w-4,h-18,paper)
+  line(state.title,5,1,w-(state.clock and 36 or 8),sun)
+  countdown(state.clock,w,w-2)
+  local y=17+math.max(0,3-count)*6
+  for i=1,count do
+    local text=p.lines[i]
+    if i==5 and #p.lines>5 then text=cut(text,128).."..." end
+    if p.focus and i>=p.focus then
+      box(2,y,w-4,12,mint)
+      box(2,y,2,12,{.08,.50,.48})
+    end
+    line(text,6,y,w-10)
+    y=y+12
+  end
+end
+
+function V.settings(rows,labels,values,index,tip)
+  local g=love.graphics
+  g.push("all")
+  g.setFont(getFont())
+  box(0,0,160,144,ink)
+  line("Book Battlers",6,1,100,sun)
+  line("Settings",109,1,49,mint)
+  for i,row in ipairs(rows) do
+    local y=16+(i-1)*14
+    local selected=i==index
+    box(2,y,156,14,selected and sun or (i<=3 and paper or mint))
+    local value=cut(values[i],row.key=="topic" and 99 or 72)
+    local x=146-getFont():getWidth(value)
+    line(labels[row.key],7,y+1,x-16)
+    line(value,x,y+1,100)
+    if selected then
+      line("<",x-9,y+1,9)
+      line(">",148,y+1,10)
+    end
+  end
+  local lines=wrap(tip,148)
+  for i=1,math.min(2,#lines) do
+    local t=lines[i]
+    if i==2 and #lines>2 then t=cut(t,132).."..." end
+    line(t,6,101+(i-1)*12,148,white)
+  end
+  line(rows[index].choices and "<> Edit | A Next | B Back"
+                           or "<> 1 sec | A +5 | B Back",5,129,151,sun)
+  g.pop()
+end
+
 function V.draw(state)
   local g=love.graphics
   g.push("all")
@@ -137,20 +249,7 @@ function V.draw(state)
     g.setFont(getFont())
     if state.reader then drawReader(state.reader,state.clock); return end
     local q=state.card
-    local small=wrap(q.prompt,83)
-    local panelWidth=#small<=3 and 93 or 160
-    local question=panelWidth==93 and small or wrap(q.prompt,149)
-    local top=math.max(0,3-math.min(#question,3))*6
-    box(0,0,panelWidth,58,ink)
-    box(2,16,panelWidth-4,40,paper)
-    line(state.title,5,1,panelWidth-(state.clock and 36 or 8),sun)
-    countdown(state.clock,panelWidth,panelWidth-2)
-    for i=1,math.min(3,#question) do
-      local s=question[i]
-      if i==3 and #question>3 then s=cut(s,129).."..." end
-      line(s,5,17+top+(i-1)*12,panelWidth-10)
-    end
-    -- Leave a strip of the real battle scene visible behind the answer panel.
+    promptPanel(state)
     box(0,78,160,66,ink)
     for i=1,4 do
       local x=2+((i-1)%2)*79
@@ -175,7 +274,7 @@ function V.inspect(card)
   return V.read("Question",card.prompt.."    "..string.char(64+card.cursor)..") "..card.choices[card.cursor])
 end
 function V.needsReader(q)
-  if #wrap(q.prompt,149)>3 then return true end
+  if #layout(q).lines>5 then return true end
   for _,a in ipairs(q.choices) do if getFont():getWidth(clean(a))>58 then return true end end
   return false
 end
