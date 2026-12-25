@@ -95,12 +95,48 @@ Check,What is 2 + 2?,3,4,5,6,B,Count two more than two.,CHECK-01,1
 3. In another wild battle, press START for each of three fresh questions. Answer **4** first each time. Expect **3/4**, three stars and an empty Review list.
 4. Save, restart and reopen the same report. Confirm the results persist. Switch to a fresh playthrough and check that **Check** starts unseen. Close the game and restore the original CSV.
 
-## Possible next work
+## Planned question selection
 
-For 0.5.0, prioritise a live check of profile persistence and readability on the game display. The following ideas remain unimplemented.
+**Design agreed. Implementation pending.** The earlier sections describe v0.5.0. The rules below apply to future fresh deals in Battle and Practice. Each feature will have its own switch, enabled by default, shared between START → QUIZ and F10 → Pokequiz → Options.
 
-| Idea | Decision to make before implementation |
+### Spaced repetition
+
+Count intervening first outcomes in the **same topic and playthrough**. Count a fresh deal once when the player answers or times out. Opening a card, backing out, reading a hint or retrying cannot advance the schedule. Playing another topic or spending time away leaves the interval unchanged.
+
+| First outcome | Other questions before the card is due |
 | --- | --- |
-| Spaced repetition | Choose whether intervals count encounters, questions or elapsed time, and how timeouts affect scheduling. |
-| Opponent-linked difficulty | Decide how enemy level weights the available difficulty ratings and how to handle a small or unrated topic. |
-| Adaptive difficulty | Choose the performance window and minimum evidence needed to change question selection. Decide how it interacts with opponent level. |
+| Wrong | 1 |
+| Timeout | 1, with the current Quizdex streak preserved |
+| First consecutive correct answer | 3 |
+| Second consecutive correct answer | 7 |
+| Third consecutive correct answer | 15 |
+| Fourth and subsequent consecutive correct answers | 31 |
+
+For example, a wrong first answer on A followed by a correct retry still schedules A for early review. After a fresh outcome on B in that topic, A is due. A correct first answer on that fresh deal moves A to a gap of three. The existing same-card retry remains available immediately.
+
+Mix due reviews with unseen questions. A due card is eligible for review, with no guarantee of a particular draw order. Keep small topics playable even when every card is waiting for review. The one-question check above must still work.
+
+Save scheduling progress alongside Quizdex using the existing playthrough, topic and question identities. Preserve existing results when upgrading. Keep the Quizdex Review filter independent of the schedule. For example, a correctly answered question can come due without appearing in Review.
+
+### Adaptive difficulty
+
+Use the most recent **8 first answers** from the selected topic in the current playthrough. Wait for **5 answers** before applying a preference. Combine Battle and Practice and exclude timeouts and retries. Use the actual fraction correct before display rounding.
+
+| First-try accuracy | Selection preference |
+| --- | --- |
+| Below 60% | Favour easier questions |
+| 60% to below 80% | No adjustment |
+| 80% or higher | Favour harder questions |
+
+For example, after five answers, 2/5 favours easier questions, 3/5 leaves selection unchanged and 4/5 favours harder questions. Once there are nine answers, the oldest drops out of the window.
+
+Use the CSV difficulty ratings as preferences. Keep all ratings and unrated questions eligible. A topic with no ratings can still use spaced repetition. Opponent level has no influence. Leave timers, damage, mastery and reported accuracy unchanged.
+
+### Checks for the future implementation
+
+- Exercise both features together, each alone and both off. Verify that START → QUIZ and F10 show the same values.
+- Check the interval boundaries, a wrong answer followed by a successful retry, and a timeout on a mastered card. Verify that a restart preserves the schedule and switching topics or playthroughs isolates progress.
+- Test the five-answer minimum, both accuracy thresholds and the rolling window. Cover single-card, single-rating and unrated banks.
+- Load an existing v0.5.0 profile and simulate storage failures. Confirm that prior results survive and battles remain playable.
+
+A live check of v0.5.0 profile persistence and display readability is still outstanding.

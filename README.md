@@ -23,6 +23,15 @@ Open **START → QUIZDEX** on the map. Your trainer's index shows how many quest
 
 Both battle and practice contribute. Each fresh question records its first outcome only. Retries after a mistake or timeout do not add another result. Timeouts are separate from accuracy. Quizdex saves locally per playthrough. Previously played versions had no stored results to import.
 
+## Planned question selection
+
+**These features are planned for a future update.** In v0.5.0, wrong answers queue a question for a later encounter in the same session. Difficulty ratings only affect reports.
+
+- **Spaced repetition** will bring mistakes and timeouts back sooner and leave longer gaps between successful reviews. Quizdex will save the schedule for each playthrough.
+- **Adaptive difficulty** will use recent first answers in the selected topic to favour easier or harder questions. Battle and Practice will both count. Timers and damage will stay the same.
+
+Both features will default to on. Players will be able to switch each one off separately in START → QUIZ or F10. See the [agreed scheduling rules](docs/DEVELOPMENT.md#planned-question-selection).
+
 ## Install v0.5.0
 
 Upgrading from Book Battlers? The name is now **Pokequiz**. The installation folder and internal ID remain `book_battlers` to keep your settings. Replace the old folder with the new one. Only install one copy.
