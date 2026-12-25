@@ -1,0 +1,13 @@
+{
+  "id": "book_battlers",
+  "name": "Book Battlers",
+  "version": "0.3.1",
+  "api": 2,
+  "permissions": ["engine_internals"],
+  "entry": "main.lua",
+  "profile": "overhaul",
+  "category": "MECHANIC",
+  "experimental": true,
+  "games": ["gen1"],
+  "description": "Quiz battles with adjustable trainer and legendary timers. Ordinary wild battles are untimed. Single player only."
+}
