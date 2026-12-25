@@ -2,8 +2,9 @@
 -- Save counters and short histories, never the live battle or its answers.
 local key="quizdex/profile"
 local goal=3
+local window=8
 local function blank()
-  return {version=1,serial=0,entries={}}
+  return {version=1,serial=0,entries={},turns={}}
 end
 
 local function count(v)
@@ -13,9 +14,17 @@ end
 local function valid(data)
   if type(data)~="table" or data.version~=1 or not count(data.serial)
       or type(data.entries)~="table" then return false end
+  -- Profiles saved before spaced repetition lack both turns and at.
+  if data.turns~=nil then
+    if type(data.turns)~="table" then return false end
+    for topic,n in pairs(data.turns) do
+      if type(topic)~="string" or not count(n) then return false end
+    end
+  end
   for id,e in pairs(data.entries) do
     if type(id)~="string" or type(e)~="table" or type(e.recent)~="table"
       or #e.recent>20 then return false end
+    if e.at~=nil and not count(e.at) then return false end
     for _,field in ipairs({"right","wrong","timeouts","ms","streak","best","practice"}) do
       if not count(e[field]) then return false end
     end
@@ -54,9 +63,9 @@ end
 
 -- Signed sequence numbers preserve the order of first answers even if
 -- the CSV is rearranged. Timeouts do not enter either accuracy window.
-local function finish(g)
+local function finish(g,limit)
   table.sort(g.recent,function(a,b) return math.abs(a)>math.abs(b) end)
-  for i=#g.recent,21,-1 do g.recent[i]=nil end
+  for i=#g.recent,(limit or 20)+1,-1 do g.recent[i]=nil end
 end
 
 return function(mod,bank)
@@ -84,6 +93,7 @@ return function(mod,bank)
         else
           data=blank()
           data.serial=result.serial
+          for name,n in pairs(result.turns or {}) do data.turns[name]=n end
           for uid,entry in pairs(result.entries) do
             local copy={}
             for k,v in pairs(entry) do copy[k]=v end
@@ -99,9 +109,30 @@ return function(mod,bank)
     end
     -- Never replace an unknown version or a profile we could not read.
     if not writable then mod.log:warn("Quizdex unavailable on disk. Tracking this session only.") end
-    current={save=save,id=save.meta and save.meta.playthroughId,data=data or blank(),
+    data=data or blank()
+    data.turns=data.turns or {}
+    current={save=save,id=save.meta and save.meta.playthroughId,data=data,topics={},
              writable=writable,legacy=legacy,warning=not writable}
     return current
+  end
+
+  -- Reuse the signed Quizdex answers after a restart or CSV reordering.
+  -- Only the per-topic outcome counter includes timeouts.
+  function M.history(game,topic)
+    local p=profile(game)
+    local h=p.topics[topic]
+    if not h then
+      h={entries=p.data.entries,turn=p.data.turns[topic] or 0,recent={}}
+      for _,q in ipairs(bank.byTopic[topic]) do
+        local e=h.entries[q.uid]
+        if e then
+          for i=1,math.min(window,#e.recent) do h.recent[#h.recent+1]=e.recent[i] end
+        end
+      end
+      finish(h,window)
+      p.topics[topic]=h
+    end
+    return h
   end
 
   function M.record(game,card,result,practice)
@@ -109,11 +140,15 @@ return function(mod,bank)
     card.recorded=true
     local p=profile(game)
     local d=p.data
+    local h=M.history(game,card.topic)
     local e=d.entries[card.uid]
     if not e then
       e={right=0,wrong=0,timeouts=0,ms=0,streak=0,best=0,practice=0,recent={}}
       d.entries[card.uid]=e
     end
+    h.turn=h.turn+1
+    d.turns[card.topic]=h.turn
+    e.at=h.turn
     e.last=result
     if result=="timeout" then
       e.timeouts=e.timeouts+1
@@ -126,8 +161,11 @@ return function(mod,bank)
       e.ms=e.ms+math.floor((card.seconds or 0)*1000+0.5)
       if practice then e.practice=e.practice+1 end
       d.serial=d.serial+1
-      table.insert(e.recent,1,win and d.serial or -d.serial)
+      local signed=win and d.serial or -d.serial
+      table.insert(e.recent,1,signed)
       e.recent[21]=nil
+      table.insert(h.recent,1,signed)
+      h.recent[window+1]=nil
     end
     if p.writable then
       if p.legacy then

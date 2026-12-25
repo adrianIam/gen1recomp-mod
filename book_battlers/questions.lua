@@ -131,7 +131,8 @@ function Q.read(s)
     local level = tonumber(row[cols.difficulty])
     if not level or level%1~=0 or level<1 or level>5 then level=nil end
     local set = bank.byTopic[name]
-    set[#set+1] = {uid=uid, number=#set+1, level=level, prompt=prompt, answers=answers, key=key:byte()-64, hint=hint}
+    set[#set+1] = {uid=uid, topic=name, number=#set+1, level=level,
+                   prompt=prompt, answers=answers, key=key:byte()-64, hint=hint}
   end
   return bank
 end
@@ -161,7 +162,7 @@ function Q.deal(question, roll)
     choices[i] = question.answers[id]
     if id == question.key then correct = i end
   end
-  return { uid=question.uid, prompt=question.prompt, choices=choices, correct=correct,
+  return { uid=question.uid, topic=question.topic, prompt=question.prompt, choices=choices, correct=correct,
            hint=question.hint, cursor=1, tried={} }
 end
 

@@ -21,18 +21,18 @@ Open **START → QUIZDEX** on the map. Your trainer's index shows how many quest
 | Unlocked entry | A | Read the full prompt, best streak and timeout count |
 | Any page | B | Go back |
 
-Both battle and practice contribute. Each fresh question records its first outcome only. Retries after a mistake or timeout do not add another result. Timeouts are separate from accuracy. Quizdex saves locally per playthrough. Previously played versions had no stored results to import.
+Both battle and practice contribute. Each fresh question records its first outcome only. Retries after a mistake or timeout do not add another result. Timeouts are separate from accuracy. Quizdex saves locally per playthrough. Your v0.5.0 results carry over.
 
-## Planned question selection
+## How questions are picked
 
-**These features are planned for a future update.** In v0.5.0, wrong answers queue a question for a later encounter in the same session. Difficulty ratings only affect reports.
+In **START → QUIZ**, scroll past the timers to find **Spaced review** and **Adaptive**. Both start on. Change either one independently here or in **F10 → Pokequiz → Options**. The next fresh question uses the new settings.
 
-- **Spaced repetition** will bring mistakes and timeouts back sooner and leave longer gaps between successful reviews. Quizdex will save the schedule for each playthrough.
-- **Adaptive difficulty** will use recent first answers in the selected topic to favour easier or harder questions. Battle and Practice will both count. Timers and damage will stay the same.
+- **Spaced review** mixes new questions with reviews. After a wrong answer or timeout, the question is due after one other result in that topic. Correct first tries stretch the gap to 3, 7, 15 and then 31 results. If every question is waiting, the game can offer an early review.
+- **Adaptive** uses up to eight recent first answers in the topic. After five answers, accuracy below 60% favours easier questions and 80% or higher favours harder ones. Timeouts don't affect difficulty. Every rating stays in play.
 
-Both features will default to on. Players will be able to switch each one off separately in START → QUIZ or F10. See the [agreed scheduling rules](docs/DEVELOPMENT.md#planned-question-selection).
+Battle and Practice share progress per playthrough. A retry keeps the same card and leaves the schedule alone. Neither option changes the timer or damage. Turn both off for the original shuffle and session-only miss queue. See the [selection rules](docs/DEVELOPMENT.md#question-selection).
 
-## Install v0.5.0
+## Install v0.6.0
 
 Upgrading from Book Battlers? The name is now **Pokequiz**. The installation folder and internal ID remain `book_battlers` to keep your settings. Replace the old folder with the new one. Only install one copy.
 
@@ -62,7 +62,7 @@ In the default mode, choose **Fight** to see a question. The green strip highlig
 
 Edit [questions.csv](book_battlers/questions.csv) locally and save it as UTF-8 CSV. Keep the header row, enter four distinct choices and put the correct letter in the **Correct** column. The game shuffles the answers. Restart the game to load your changes. The mod also loads Pikachu Storm if present. A topic in your own file takes priority over a bundled topic with the same name.
 
-The optional **QuestionID** column identifies each question within its topic. Keep the same ID when editing its wording. Give a new question a new ID. Without one, Quizdex uses the topic and prompt. **Difficulty** is an optional rating from 1 to 5. These ratings are estimates for the report and have no effect on battles or question selection.
+The optional **QuestionID** column identifies each question within its topic. Keep the same ID when editing its wording. Give a new question a new ID. Without one, Quizdex uses the topic and prompt. **Difficulty** is an optional rating from 1 to 5. Quizdex groups results by rating. Adaptive uses these estimates when picking questions. Unrated questions keep a neutral weight.
 
 See the [full play guide](book_battlers/README.txt) for controls, practice mode, move selection and troubleshooting.
 

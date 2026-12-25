@@ -217,11 +217,14 @@ function V.settings(rows,labels,values,index,tip)
   g.setFont(getFont())
   box(0,0,160,144,ink)
   line("Pokequiz",6,1,100,sun)
+  line(index.."/"..#rows,76,1,30,white)
   line("Settings",109,1,49,mint)
-  for i,row in ipairs(rows) do
-    local y=16+(i-1)*14
+  local first=math.max(1,math.min(index-3,#rows-5))
+  for i=first,math.min(first+5,#rows) do
+    local row=rows[i]
+    local y=16+(i-first)*14
     local selected=i==index
-    box(2,y,156,14,selected and sun or (i<=3 and paper or mint))
+    box(2,y,156,14,selected and sun or (row.choices and paper or mint))
     local value=cut(values[i],row.key=="topic" and 99 or 72)
     local x=146-getFont():getWidth(value)
     line(labels[row.key],7,y+1,x-16)
