@@ -1,7 +1,7 @@
 {
   "id": "book_battlers",
-  "name": "Book Battlers",
-  "version": "0.4.0",
+  "name": "Pokequiz",
+  "version": "0.5.0",
   "api": 2,
   "permissions": ["engine_internals"],
   "entry": "main.lua",
@@ -9,5 +9,5 @@
   "category": "MECHANIC",
   "experimental": true,
   "games": ["gen1"],
-  "description": "Battle quizzes. Open START then QUIZ to set up."
+  "description": "START menu. QUIZ settings and QUIZDEX progress."
 }

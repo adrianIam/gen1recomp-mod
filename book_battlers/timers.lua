@@ -28,6 +28,19 @@ local function now()
   return love.timer and love.timer.getTime and love.timer.getTime()
 end
 
+-- Count active reading and thinking time on the card, even if B closes
+-- and reopens it. Reset the baseline after a covering menu is popped.
+function T.startMeasure(screen)
+  screen.lastMeasure=now()
+end
+
+function T.measure(screen,dt)
+  local t=now()
+  local delta=t and screen.lastMeasure and t-screen.lastMeasure or dt or 0
+  screen.card.seconds=(screen.card.seconds or 0)+math.max(0,delta)
+  screen.lastMeasure=t
+end
+
 function T.new(tier,opt)
   if not tier then return end
   local seconds=tonumber(opt(tier))

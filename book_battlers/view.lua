@@ -216,7 +216,7 @@ function V.settings(rows,labels,values,index,tip)
   g.push("all")
   g.setFont(getFont())
   box(0,0,160,144,ink)
-  line("Book Battlers",6,1,100,sun)
+  line("Pokequiz",6,1,100,sun)
   line("Settings",109,1,49,mint)
   for i,row in ipairs(rows) do
     local y=16+(i-1)*14
@@ -278,4 +278,6 @@ function V.needsReader(q)
   for _,a in ipairs(q.choices) do if getFont():getWidth(clean(a))>58 then return true end end
   return false
 end
+-- Shared text metrics and drawing primitives for the Quizdex screen.
+V.ui={font=getFont,line=line,box=box,cut=cut,layout=layout}
 return V

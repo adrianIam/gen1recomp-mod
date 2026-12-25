@@ -5,7 +5,7 @@ local themes={wild="Music_WildBattle", trainer="Music_TrainerBattle",
 return function(mod,encounters)
   local ok,M=pcall(require,"src.core.Music")
   if not ok or not M.current or not M.play then
-    mod.log:warn("Book Battlers could not access the game's music player")
+    mod.log:warn("Pokequiz could not access the game's music player")
     return function() end
   end
   local function restore(b,s,entry)

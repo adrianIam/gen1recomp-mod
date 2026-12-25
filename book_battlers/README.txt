@@ -1,4 +1,4 @@
-BOOK BATTLERS   |   GEN1RECOMP PLAYTEST   |   0.4.0
+POKEQUIZ   |   GEN1RECOMP PLAYTEST   |   0.5.0
 
 This is an experimental, opt-in mod. It contains 36 primary maths questions
 and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
@@ -7,10 +7,14 @@ ROM, sprites, music, saved progress or network services are included.
 
 UPGRADING FROM PREVIOUS VERSIONS
 
+Pokequiz was previously called Book Battlers. It keeps the book_battlers
+folder and internal ID so existing options still work. Quizdex starts
+empty because earlier versions stored no learner history.
+
 Close the game. Move the old book_battlers folder outside mods as a backup,
 then install the new folder. If you edited questions.csv, copy your old CSV
-into the new folder. Do not leave both copies in mods. This version keeps
-the same CSV format and timer settings as 0.3.1. If your questions.csv
+into the new folder. Do not leave both copies in mods. Earlier CSV files
+still work without changes. If your questions.csv
 is a copy of the previous physics pack, use the new default questions.csv
 to see both maths and the updated physics pack. Keep your old file backed up.
 
@@ -33,7 +37,7 @@ FIRST PLAY
    With a source checkout you can instead put the folder in its mods directory.
    Install just one copy.
 3. Reopen the launcher. Open MODS, choose the game under Show for, and enable
-   Book Battlers. Launch the game. If prompted, use APPLY & RESTART.
+   Pokequiz. Launch the game. If prompted, use APPLY & RESTART.
 4. Load a save and open START on the map. Scroll to QUIZ. Use Up and Down
    to pick a setting, Left and Right to change it and B to return. A cycles
    choices or adds five seconds. Changes save immediately. The four Pika
@@ -42,6 +46,48 @@ FIRST PLAY
 5. Choose FIGHT in an ordinary encounter. The question panel names the move.
    All four answers use that move. Before answering, B takes you back to the
    command menu for switching, items, catching or running.
+
+QUIZDEX
+
+Open START > QUIZDEX on the map. Scroll down if needed. The trainer name
+comes from this playthrough. The first page counts unique questions seen
+and mastered. Each row shows the number mastered in that topic.
+
+Up/Down     Browse topics. Left/Right jumps six rows.
+A           Open a topic report. Press A again to see its question cards.
+SELECT      On the index, open the trainer report for the whole bank.
+Left/Right  Switch report pages or browse the cards for one topic.
+SELECT      On a card, filter to Review if available. Press again for all.
+A           Read an unlocked card or open the trainer report's guide.
+B           Go back one screen.
+
+A fresh question earns one star for a correct first try, up to three.
+Three consecutive correct first tries on that question mean mastery.
+A wrong first try clears its stars and current run. The best run remains.
+A timeout preserves the streak. Review shows questions whose latest
+first outcome was a mistake or timeout. The filter only changes the list.
+
+Only the first result on a newly dealt card counts. Reopening it with B,
+rereading hints, eliminating choices and retrying cannot add credit.
+A timeout uses up the first result and is counted separately. Quitting
+a question before submitting or timing out leaves its entry unchanged.
+The first recorded result unlocks the prompt. Quizdex never shows the key.
+
+First try is correct first answers divided by all first answers, including
+practice. Avg is mean active time for those answers. SELECT reading counts,
+time away from the quiz does not. Battle and Practice show answer counts.
+The recent strip runs oldest to newest, plus for correct, minus for wrong.
+Page 2 groups first answers by difficulty, and shows the previous window
+of up to ten answers when space permits. Only currently loaded topics and
+questions contribute. Restoring the same topics and IDs restores history.
+
+The profile is written locally after each first outcome using Gen1Recomp's
+playthrough storage. Loading an earlier save from the same playthrough
+does not rewind this record. On older builds without that storage API,
+use the ordinary game SAVE to keep results. UNSAVED means the profile
+could not be read or written. Keep the game open and check the mod log.
+A failed write is retried on the next fresh result. F10 RESET DEFAULTS
+only resets options. No results are sent online.
 
 ANSWER TIMERS
 
@@ -114,7 +160,7 @@ B dismisses its hint and plays the turn. Remapped controls follow the game.
 
 QUIZ AND F10 SETTINGS
 
-START > QUIZ on the map and F10 > Book Battlers > OPTIONS share settings.
+START > QUIZ on the map and F10 > Pokequiz > OPTIONS share settings.
 Use F10 for Reset Defaults or if the settings writer is unavailable.
 The original F10 Mod Manager and the launcher still control activation.
 The timer rows Trainers, Gym / rival and Finals correspond to SLOW SEC,
@@ -133,7 +179,7 @@ MOVE        AUTO uses the strongest eligible move. This is the default.
 SLOW SEC, FAST SEC and EXTRA FAST SEC set the three durations independently.
 Scroll down past MOVE. Use Left or Right to change a duration by one second
 or press A to select a number from 1 to 99. A change applies to the next
-fresh countdown. RESET DEFAULTS restores all Book Battlers options, including
+fresh countdown. RESET DEFAULTS restores all Pokequiz options, including
 the topic and move settings.
 
 To try timeouts quickly, set SLOW SEC to 2 and choose FIGHT against an
@@ -142,8 +188,8 @@ missed turn, then choose FIGHT again and answer the same question. Restore
 SLOW SEC to 10. Try an ordinary wild battle to check that no clock appears.
 
 A missed question is prioritised at the next encounter on that topic, even
-if the battle ended before you could retry. Review history lasts for this
-play session. The browser game's profiles and stars remain separate.
+if the battle ended before you could retry. The battle retry queue lasts for
+this play session. The separate Quizdex history persists across sessions.
 
 OTHER SUBJECTS
 
@@ -159,6 +205,11 @@ When both parts fit, the final question appears on a green background.
 State assumptions in the question itself. Save hints for solving steps.
 
 Keep the headings Topic, Question, A, B, C, D, Correct, Hint.
+The optional QuestionID column accepts a unique ID within a topic. Keep
+the ID when editing a prompt and change it for a different question.
+Without an ID, Quizdex uses the topic and prompt. Difficulty is optional,
+from 1 (basic) to 5 (challenging). Unrated entries appear as Other.
+The bundled ratings are estimates. They do not affect selection or damage.
 Give each row a topic name and four different answers. Put the original letter
 A, B, C or D in Correct. The game reshuffles the answers. Hint can be blank.
 For example, this is one valid row for an English topic.
@@ -178,10 +229,16 @@ engine reports a safe command menu. Test without other battle mods first.
 This prototype wraps three methods on each eligible battle instance. A future
 engine update or another battle mod can change that interface.
 
-To go back to standard battles, disable Book Battlers in MODS and restart.
+To go back to standard battles, disable Pokequiz in MODS and restart.
 That does not undo XP, catches, money or other game progress already saved.
 
 CHECKS
+
+Version 0.5.0 was tested with simulated battles and displays, including
+Quizdex first attempts, streaks, timeouts, pausing, switching profiles,
+all 76 questions and storage failure handling. Gen1Recomp's serializer
+and storage module were also exercised with an in-memory filesystem.
+No live ROM test was performed for this build.
 
 Version 0.4.0 was checked with simulated input and graphics, including
 both CSV files, all 76 questions, menu navigation and the Gen1Recomp

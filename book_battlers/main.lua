@@ -1,8 +1,8 @@
--- Book Battlers. Only attach to supported live single-player encounters.
+-- Pokequiz. Only attach to supported live single-player encounters.
 -- Do not patch the BattleState class, the move database or the party save.
 return function(mod)
   local function part(file)
-    local src = assert(mod:read(file), "Book Battlers missing " .. file)
+    local src = assert(mod:read(file), "Pokequiz missing " .. file)
     local chunk = assert(load(src, "@" .. file))
     return chunk()
   end
@@ -27,7 +27,7 @@ return function(mod)
     end
   end
   local roll = Q.random(os.time())
-  local screenId = "BookBattlersQuiz"
+  local screenId = "PokequizQuiz"
   local choices = {}
   for i,name in ipairs(bank.names) do
     choices[i] = {name, name}
@@ -41,7 +41,15 @@ return function(mod)
     Timer.settings[1],Timer.settings[2],Timer.settings[3],
   }
   mod.options:define(settings)
-  part("settings.lua")(mod,settings,view,bank)
+  local mastery=part("mastery.lua")(mod,bank)
+  local dexId=part("quizdex.lua")(mod,bank,mastery,view)
+  part("settings.lua")(mod,settings,view,bank,dexId)
+
+  -- An analytics failure must never block a move or change the grade.
+  local function record(screen,result)
+    local ok,err=pcall(mastery.record,screen.game,screen.card,result,screen.practice)
+    if not ok then mod.log:warn("Quizdex could not record this result: %s",tostring(err)) end
+  end
 
   local encounters = setmetatable({}, {__mode="k"})
   local checkMusic=part("music.lua")(mod,encounters)
@@ -80,6 +88,7 @@ return function(mod)
         or s.foe~=b.enemy.mon or screen.pick.owner~=b.player then return end
     -- No choice was made. Leave the card, its answer order and its
     -- previously tried choices intact for the next decision.
+    record(screen,"timeout")
     s.clock,s.pending=nil,nil
     Timer.flinch(b)
   end
@@ -92,7 +101,7 @@ return function(mod)
     if correct then
       s.card=nil
       -- Give separate feedback if the attack later misses or is blocked.
-      if b.sayAuto then b:sayAuto("Correct!",25) end
+      if b.sayAuto then b:sayAuto(screen.card.justMastered and "Mastered!" or "Correct!",25) end
     end
     pick.correct,pick.turn,pick.armed=correct,(b.turnCount or 0)+1,false
     s.pending=pick
@@ -102,6 +111,7 @@ return function(mod)
   end
   local function update(screen,dt)
     if screen.session.lateMap then checkMusic(screen.battle,screen.session) end
+    if not screen.card.recorded then Timer.measure(screen,dt) end
     -- Check the deadline before input, including while SELECT is open.
     if Timer.expired(screen.clock,dt) then return timeout(screen) end
     local input=screen.game.input
@@ -123,14 +133,17 @@ return function(mod)
       if q.tried[q.cursor] then
         screen.reader=view.hint("Try again",q)
       elseif q.cursor==q.correct then
+        record(screen,"right")
         if screen.practice then
           screen.session.card=nil
-          screen.reader=view.read("Super effective!",q.choices[q.correct].." is correct. Practice complete!")
+          screen.reader=view.read(q.justMastered and "Mastered!" or "Super effective!",
+            q.choices[q.correct].." is correct. Practice complete!")
           screen.pendingClose=true
         else
           submit(screen,true)
         end
       else
+        record(screen,"wrong")
         q.tried[q.cursor]=true
         deck.miss(q)
         screen.pendingAttack=not screen.practice
@@ -159,6 +172,7 @@ return function(mod)
       screen.clock=session.clock
       Timer.resume(screen.clock)
     end
+    Timer.startMeasure(screen)
     function screen:draw()
       local ok,err=pcall(view.draw,self)
       if not ok then self.failed=tostring(err) end
@@ -260,7 +274,10 @@ return function(mod)
     if encounters[e.state] then detach(e.state) end
     for b,s in pairs(encounters) do
       local top=b.game.stack:top()
-      if top and top.session==s then Timer.resume(top.clock) end
+      if top and top.session==s then
+        Timer.resume(top.clock)
+        Timer.startMeasure(top)
+      end
     end
   end)
   mod.hooks:wrap("battle.menu_auxiliary",function(next,game,context)

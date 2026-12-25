@@ -91,7 +91,7 @@ function Q.read(s)
   end
   assert(#rows >= 2, "Add at least one question")
   local bank = { names = {}, byTopic = {} }
-  local seen = {}
+  local seen, ids = {}, {}
   for i = 2, #rows do
     local row = rows[i]
     local function check(test, msg)
@@ -121,8 +121,17 @@ function Q.read(s)
     end
     check(not seen[name][prompt:lower()], "question repeated in this topic")
     seen[name][prompt:lower()] = true
+    -- Scope IDs to the topic. Legacy sheets keep their history when rows
+    -- or choices move. Explicit IDs also survive edits to the prompt.
+    local code = row[cols.questionid] or ""
+    local identity = code ~= "" and "id:"..code or "text:"..prompt:lower()
+    local uid = #name..":"..name..identity
+    check(not ids[uid], "repeated QuestionID in topic "..name)
+    ids[uid] = true
+    local level = tonumber(row[cols.difficulty])
+    if not level or level%1~=0 or level<1 or level>5 then level=nil end
     local set = bank.byTopic[name]
-    set[#set+1] = {prompt=prompt, answers=answers, key=key:byte()-64, hint=hint}
+    set[#set+1] = {uid=uid, number=#set+1, level=level, prompt=prompt, answers=answers, key=key:byte()-64, hint=hint}
   end
   return bank
 end
@@ -152,7 +161,7 @@ function Q.deal(question, roll)
     choices[i] = question.answers[id]
     if id == question.key then correct = i end
   end
-  return { prompt=question.prompt, choices=choices, correct=correct,
+  return { uid=question.uid, prompt=question.prompt, choices=choices, correct=correct,
            hint=question.hint, cursor=1, tried={} }
 end
 
