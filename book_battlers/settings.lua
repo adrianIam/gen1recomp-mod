@@ -3,7 +3,7 @@
 return function(mod,rows,view,bank,dexId)
   local id="PokequizSettings"
   local labels={topic="Topic",mode="Quiz",attack="Moves",slow="Trainers",
-                fast="Gym / rival",extraFast="Finals"}
+                fast="Gym / rival",extraFast="Finals",spaced="Spaced review",adaptive="Adaptive"}
   local help={
     fight="Choose Fight to get a quiz.",
     auto="Opens a quiz right away with Auto moves.",
@@ -11,7 +11,9 @@ return function(mod,rows,view,bank,dexId)
     attack="Auto picks a move. Pick lets you choose.",
     slow="Trainers outside Gyms, except rivals and finals.",
     fast="Gym battles and rivals before the Championship.",
-    extraFast="Elite Four, Champion and legendaries."
+    extraFast="Elite Four, Champion and legendaries.",
+    spaced="Review misses sooner. Space out right answers.",
+    adaptive="Match difficulty to recent first answers."
   }
   local function read(row)
     local value=mod.options:get(row.key)

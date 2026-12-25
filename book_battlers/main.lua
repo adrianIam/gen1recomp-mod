@@ -39,6 +39,10 @@ return function(mod)
     {key="attack",label="MOVE",type="choice",default="auto",
       choices={{"AUTO","auto"},{"PICK","pick"}}},
     Timer.settings[1],Timer.settings[2],Timer.settings[3],
+    {key="spaced",label="SPACED REVIEW",type="choice",default="on",
+      choices={{"ON","on"},{"OFF","off"}}},
+    {key="adaptive",label="ADAPTIVE",type="choice",default="on",
+      choices={{"ON","on"},{"OFF","off"}}},
   }
   mod.options:define(settings)
   local mastery=part("mastery.lua")(mod,bank)
@@ -54,7 +58,7 @@ return function(mod)
   local encounters = setmetatable({}, {__mode="k"})
   local checkMusic=part("music.lua")(mod,encounters)
   Attack.install(mod,encounters,damage)
-  local deck, previousSave, sequence = nil,nil,0
+  local deck, previousSave, previousId, sequence = nil,nil,nil,0
   local function opt(key) return mod.options:get(key) end
   local function currentTopic()
     local name = opt("topic")
@@ -192,13 +196,27 @@ return function(mod)
     return screen
   end})
 
+  local function nextCard(game,name,number)
+    local spaced,adaptive=opt("spaced")~="off",opt("adaptive")~="off"
+    local history
+    if spaced or adaptive then history=mastery.history(game,name) end
+    return deck.next(name,number,history,spaced,adaptive)
+  end
+
   local function open(b,s,practice,pick)
     if s.disabled or not ready(b,b.phase) then return false end
     checkMusic(b,s)
     local name=currentTopic()
     -- Keep a missed question when a trainer sends out another opponent.
     s.foe=b.enemy.mon
-    if not s.card or s.card.topic~=name then s.card=deck.next(name,s.number) end
+    if not s.card or s.card.topic~=name then
+      local ok,card=pcall(nextCard,b.game,name,s.number)
+      if not ok then
+        mod.log:warn("Quiz selection unavailable, using shuffle: %s",tostring(card))
+        card=deck.next(name,s.number)
+      end
+      s.card=card
+    end
     local ok,err=pcall(mod.ui.push,b.game,screenId,b,s,practice,pick)
     if not ok then
       s.disabled=true
@@ -210,9 +228,11 @@ return function(mod)
 
   local function attach(b)
     if not supported(b) or encounters[b] then return end
-    if not deck or previousSave~=b.game.save then
+    local save=b.game.save
+    local id=save and save.meta and save.meta.playthroughId
+    if not deck or previousSave~=save or previousId~=id then
       deck=makeDeck(Q,bank,roll)
-      previousSave=b.game.save
+      previousSave,previousId=save,id
     end
     sequence=sequence+1
     local s={number=sequence,tier=Timer.tier(b),

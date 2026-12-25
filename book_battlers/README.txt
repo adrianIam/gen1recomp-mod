@@ -1,4 +1,4 @@
-POKEQUIZ   |   GEN1RECOMP PLAYTEST   |   0.5.0
+POKEQUIZ   |   GEN1RECOMP PLAYTEST   |   0.6.0
 
 This is an experimental, opt-in mod. It contains 36 primary maths questions
 and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
@@ -8,8 +8,9 @@ ROM, sprites, music, saved progress or network services are included.
 UPGRADING FROM PREVIOUS VERSIONS
 
 Pokequiz was previously called Book Battlers. It keeps the book_battlers
-folder and internal ID so existing options still work. Quizdex starts
-empty because earlier versions stored no learner history.
+folder and internal ID so existing options still work. Quizdex keeps your
+0.5.0 results. Earlier versions had no saved learner history. Questions
+you tried before 0.6.0 start due for review until you try them again.
 
 Close the game. Move the old book_battlers folder outside mods as a backup,
 then install the new folder. If you edited questions.csv, copy your old CSV
@@ -179,7 +180,7 @@ MOVE        AUTO uses the strongest eligible move. This is the default.
 
 SLOW SEC, FAST SEC and EXTRA FAST SEC set the three durations independently.
 Scroll down past MOVE. Use Left or Right to change a duration by one second
-or press A to select a number from 1 to 99. A change applies to the next
+or press A to add five seconds, up to 99. A change applies to the next
 fresh countdown. RESET DEFAULTS restores all Pokequiz options, including
 the topic and move settings.
 
@@ -188,10 +189,34 @@ ordinary trainer outside a Gym. Let the two seconds pass. Check for one
 missed turn, then choose FIGHT again and answer the same question. Restore
 SLOW SEC to 10. Try an ordinary wild battle to check that no clock appears.
 
-A wrong choice queues the question for a later encounter on that topic,
-even if you get the retry right. A timeout alone does not queue it.
-The queue lasts for this play session. Quizdex keeps its own history
-across sessions, including timeouts.
+HOW QUESTIONS ARE PICKED
+
+Scroll past the three timers to SPACED REVIEW and ADAPTIVE. Both start ON.
+Switch either one independently. Changes apply to the next fresh question.
+Battle and Practice share results within each topic and playthrough.
+
+SPACED REVIEW mixes unseen questions with reviews. A wrong first answer
+or timeout makes the question due after one other result in that topic.
+For example, miss a question and get the retry right. Answer another
+question in that topic and the missed one can come back for review.
+
+Correct first tries in a row stretch the gap to 3, 7, 15 and then 31
+other results. A timeout preserves your streak. Every fresh result counts
+towards the gap, including a timeout. Retries and time away do not count.
+A small topic can offer an early review if all questions are waiting.
+Quizdex saves the schedule. Its Review filter still shows only questions
+whose latest first result was a mistake or timeout.
+
+ADAPTIVE uses the last eight first answers in the topic, starting after
+five answers. Below 60% correct, easier questions become more likely.
+At 80% or higher, harder ones become more likely. Other scores leave
+the mix unchanged. Timeouts and retries do not affect this calculation.
+Opponent level, damage and timers are independent of these settings.
+
+With SPACED REVIEW off, a wrong choice queues the card for a later
+encounter in this session. A timeout alone does not queue it. Turn both
+options off for the original shuffle. Quizdex continues to record first
+results, so switching either option back on uses your latest progress.
 
 OTHER SUBJECTS
 
@@ -211,7 +236,7 @@ The optional QuestionID column accepts a unique ID within a topic. Keep
 the ID when editing a prompt and change it for a different question.
 Without an ID, Quizdex uses the topic and prompt. Difficulty is optional,
 from 1 (basic) to 5 (challenging). Unrated entries appear as Other.
-The bundled ratings are estimates. They do not affect selection or damage.
+ADAPTIVE uses these estimates. Unrated questions keep a neutral weight.
 Give each row a topic name and four different answers. Put the original letter
 A, B, C or D in Correct. The game reshuffles the answers. Hint can be blank.
 For example, this is one valid row for an English topic.
@@ -235,6 +260,10 @@ To go back to standard battles, disable Pokequiz in MODS and restart.
 That does not undo XP, catches, money or other game progress already saved.
 
 CHECKS
+
+Version 0.6.0 passed simulated checks with Lua 5.3 and 5.4 for review
+intervals, difficulty changes, settings, retries and profile upgrades.
+No live ROM test was performed for this build.
 
 Version 0.5.0 was tested with simulated battles and displays, including
 Quizdex first attempts, streaks, timeouts, pausing, switching profiles,

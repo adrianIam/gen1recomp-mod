@@ -1,6 +1,6 @@
 # Pokequiz development guide
 
-Use `main` for new work. [Book Battlers 0.4.0](https://github.com/adrianIam/gen1recomp-mod/commit/429d53661222f5dade30ab143679a8629de96fe5) added the in-game quiz settings and clearer question layout. [Pokequiz 0.5.0](https://github.com/adrianIam/gen1recomp-mod/commit/4199f13aebf30ac1d3bb6c288b5c936c918445d5) kept those features and added Quizdex. Both changes are in `main`.
+Use `main` for new work. [Book Battlers 0.4.0](https://github.com/adrianIam/gen1recomp-mod/commit/429d53661222f5dade30ab143679a8629de96fe5) added the in-game quiz settings and clearer question layout. [Pokequiz 0.5.0](https://github.com/adrianIam/gen1recomp-mod/commit/4199f13aebf30ac1d3bb6c288b5c936c918445d5) kept those features and added Quizdex. Pokequiz 0.6.0 adds [spaced repetition and adaptive difficulty](#question-selection).
 
 ## Run the tests
 
@@ -12,7 +12,7 @@ lua tests/quizdex.lua
 
 Expect `Quizdex tests passed`. The [test script](../tests/quizdex.lua) loads the mod directly. It simulates input, a clock, graphics, storage and a battle. It runs without a ROM, launcher, additional Lua packages or build step.
 
-The suite parses both banks, checks question identity, exercises first attempts and retries, switches playthroughs, simulates storage errors and navigates Quizdex. It cannot confirm rendering, actual audio, damage rolls or save persistence in the running game. The [screens in the README](quizdex.png) use simulated results.
+The suite parses both banks, checks question identity, review gaps and difficulty weights, exercises first attempts and retries, switches playthroughs, simulates storage errors and navigates Quizdex and the shared settings. It cannot confirm rendering, actual audio, damage rolls or save persistence in the running game. The [screens in the README](quizdex.png) use simulated results.
 
 ## Where to make a change
 
@@ -23,7 +23,7 @@ All runtime files live in [book_battlers](../book_battlers/). Gen1Recomp loads [
 | Change when a quiz opens | [main.lua](../book_battlers/main.lua) | `supported` and `ready` guard entry. `attach` wraps one battle's `chooseMenu`, `chooseMove` and `enterCommandMenu`. `detach` restores only wrappers still owned by this mod. |
 | Change move selection or grading | [attacks.lua](../book_battlers/attacks.lua) and [quiz_damage.lua](../book_battlers/quiz_damage.lua) | Trace the selected move through `battle.turn_started`, `battle.move_used`, `battle.damage` and `battle.turn_ended`. |
 | Adjust deadlines or response time | [timers.lua](../book_battlers/timers.lua) | `tier` classifies encounters. Countdown and active reading time are separate. Check expiry before processing input. |
-| Edit questions or scheduling | [questions.lua](../book_battlers/questions.lua) and [deck.lua](../book_battlers/deck.lua) | `Q.read` validates CSV, `Q.deal` shuffles answers, and `D.next` selects from a topic's review queue or shuffled pool. |
+| Edit questions or scheduling | [questions.lua](../book_battlers/questions.lua) and [deck.lua](../book_battlers/deck.lua) | `Q.read` validates CSV, `Q.deal` shuffles answers, and `D.next` uses `M.history` and the two selection switches to choose a card. |
 | Change profile data or reports | [mastery.lua](../book_battlers/mastery.lua) and [quizdex.lua](../book_battlers/quizdex.lua) | `M.record` writes first outcomes. `M.report` aggregates the active bank when the screen opens. The screen owns navigation and filtering. |
 | Edit settings, prompts or hints | [settings.lua](../book_battlers/settings.lua) and [view.lua](../book_battlers/view.lua) | START → QUIZ uses the option definitions in `main.lua` and the engine's `ManagerState.setOption`. F10 is the fallback. Quizdex shares text layout and paging. |
 | Diagnose overworld music in a battle | [music.lua](../book_battlers/music.lua) | Check `src.core.Music`, the imported song catalogue and late map-music events. Leave victory music and playback ownership with the engine. |
@@ -51,12 +51,14 @@ For example, a wrong answer followed by a successful retry leaves **0/1** in the
 Three mechanisms affect what the player sees again.
 
 - **Same battle.** The current card retains its choice order and crossed-out answers across retries.
-- **Later encounter.** A wrong selection calls `deck.miss` and queues the question once for a different encounter on that topic. A timeout alone does not enqueue it. This queue lives in memory and resets when the deck is rebuilt.
+- **Fresh deal.** [Spaced review](#spaced-repetition) uses saved results. When spacing is off, `deck.miss` queues a wrong selection once for a later encounter in the same session. A timeout alone does not enqueue it. Changing spacing modes on a fresh deal rebuilds that topic's in-memory queue.
 - **Quizdex Review.** This filter reads the latest first outcome from the profile. Browsing the list has no effect on the deck.
 
 ### Storage and compatibility
 
 The local `quizdex/profile` record belongs to a playthrough. Version 1 stores a serial number and entries keyed by question UID. Each entry holds answer and timeout counts, total active answer time in milliseconds, current and best streaks, Practice answer count, last outcome and up to 20 signed answer sequence numbers. Their signs encode correct or wrong. Reports combine them in sequence order across the current bank.
+
+Version 1 now accepts two optional fields. `turns[topic]` counts first outcomes including timeouts, and `entries[uid].at` holds the topic counter at that question's latest result. These counters advance even with both switches off. A v0.5.0 profile keeps its statistics and streaks. Previously seen questions without `at` enter the due pool. `M.history` rebuilds the eight-answer window from the active topic's signed sequences on first use. The window stays in memory, separate from the 20-answer report.
 
 With `mod.storage`, the mod writes after each fresh result. Loading an earlier save from the same playthrough keeps that history. Older hosts use `mod.save` under `quizdex` and require an ordinary game save. The newer path can import a copy when the dedicated record is missing.
 
@@ -68,13 +70,13 @@ The required [maths bank](../book_battlers/questions.csv) has 36 questions. The 
 
 - Use UTF-8 CSV with `Topic,Question,A,B,C,D,Correct,Hint`. Give four distinct choices and the original answer letter. A hint may be blank. Keep IDs and difficulty ratings on bundled rows. Update the test's expected total when adding or removing questions.
 - Quizdex uses the exact topic and `QuestionID`. Without an ID it uses the topic and lowercased prompt. Renaming a topic, changing an ID or adding an ID to a legacy row changes the lookup key. Reordering rows keeps history. Reports include only questions in the active bank.
-- A `Difficulty` integer from 1 to 5 groups results. Unrated questions appear under **Other**. The rating currently affects reporting only.
+- A `Difficulty` integer from 1 to 5 groups results. Unrated questions appear under **Other**. Adaptive also uses this rating as a selection weight.
 - State assumptions and units in the prompt. Put the givens first, then a full stop, a space and the final question ending in `?`. The green highlight appears when the two parts fit in five lines. Check both the answer grid and SELECT reader.
 - For Pikachu Storm, keep the Pokémon connection explicit. Separate sourced facts from simplified physics assumptions in the existing metadata columns. Prefer mental arithmetic or conceptual reasoning at Year 12 level. Check that only one answer is defensible before shuffling.
 
 ## Playtest in Gen1Recomp
 
-Use the [installation steps](../README.md#install-v050) and a spare playthrough. Only the `book_battlers` folder goes in `mods`. Back up any edited CSV first. The host, game data and saves stay outside this repository. Record the host build, game version and any other enabled mods with a bug report.
+Use the [installation steps](../README.md#install-v060) and a spare playthrough. Only the `book_battlers` folder goes in `mods`. Back up any edited CSV first. The host, game data and saves stay outside this repository. Record the host build, game version and any other enabled mods with a bug report.
 
 1. **Menus and sound.** Open START → QUIZ, change a setting and verify it in F10. Enter a wild battle and a trainer battle. Check the map, battle and victory tracks in sequence. On returning to the map, open START → QUIZDEX and back out with B.
 2. **Timers.** Check the defaults of no clock for ordinary wild encounters, 10 seconds for ordinary trainers, 5 for any Gym trainer or pre-Champion rival, and 3 for the Elite Four, Champion, Articuno, Zapdos, Moltres or Mewtwo. Temporarily set Trainers to 2 seconds. Let SELECT time out and verify one lost turn, unchanged PP and the same choices on reopening. Restore the setting.
@@ -95,12 +97,50 @@ Check,What is 2 + 2?,3,4,5,6,B,Count two more than two.,CHECK-01,1
 3. In another wild battle, press START for each of three fresh questions. Answer **4** first each time. Expect **3/4**, three stars and an empty Review list.
 4. Save, restart and reopen the same report. Confirm the results persist. Switch to a fresh playthrough and check that **Check** starts unseen. Close the game and restore the original CSV.
 
-## Possible next work
+## Question selection
 
-For 0.5.0, prioritise a live check of profile persistence and readability on the game display. The following ideas remain unimplemented.
+These rules apply to fresh deals in Battle and Practice. **Spaced review** (`spaced`) and **Adaptive** (`adaptive`) default to `on` in both START → QUIZ and F10 → Pokequiz → Options. Turning both off restores the original shuffle and session miss queue.
 
-| Idea | Decision to make before implementation |
+### Spaced repetition
+
+Count intervening first outcomes in the **same topic and playthrough**. Count a fresh deal once when the player answers or times out. Opening a card, backing out, reading a hint or retrying cannot advance the schedule. Playing another topic or spending time away leaves the interval unchanged.
+
+| First outcome | Other questions before the card is due |
 | --- | --- |
-| Spaced repetition | Choose whether intervals count encounters, questions or elapsed time, and how timeouts affect scheduling. |
-| Opponent-linked difficulty | Decide how enemy level weights the available difficulty ratings and how to handle a small or unrated topic. |
-| Adaptive difficulty | Choose the performance window and minimum evidence needed to change question selection. Decide how it interacts with opponent level. |
+| Wrong | 1 |
+| Timeout | 1, with the current Quizdex streak preserved |
+| First consecutive correct answer | 3 |
+| Second consecutive correct answer | 7 |
+| Third consecutive correct answer | 15 |
+| Fourth and subsequent consecutive correct answers | 31 |
+
+For example, a wrong first answer on A followed by a correct retry still schedules A for early review. After a fresh outcome on B in that topic, A is due. A correct first answer on that fresh deal moves A to a gap of three. The existing same-card retry remains available immediately.
+
+A question is due when `turns[topic] >= entry.at + gap`. Use the current Quizdex streak for the gap after a correct answer. When both unseen and due questions exist, even topic counters draw from due cards and odd counters draw from unseen cards. When only one group has cards, use that group. Multiply each due card’s base weight by one plus the number of overdue results, capped at 32.
+
+If neither group has cards, draw early. Multiply each waiting card's weight by `floor(32 / remaining)`, where `remaining` is the number of intervening results still needed. Skip the most recently answered card unless the topic has only one question.
+
+The Quizdex Review filter is independent of the schedule. For example, a correctly answered question can come due without appearing in Review.
+
+### Adaptive difficulty
+
+Use the most recent **8 first answers** from the selected topic in the current playthrough. Wait for **5 answers** before applying a preference. Combine Battle and Practice and exclude timeouts and retries. Use the actual fraction correct before display rounding.
+
+| First-try accuracy | Selection preference |
+| --- | --- |
+| Below 60% | Favour easier questions |
+| 60% to below 80% | No adjustment |
+| 80% or higher | Favour harder questions |
+
+For example, after five answers, 2/5 favours easier questions, 3/5 leaves selection unchanged and 4/5 favours harder questions. Once there are nine answers, the oldest drops out of the window.
+
+For harder draws, the base weight equals the CSV rating (1 to 5). Easier draws use `6 - rating`. Neutral draws and unrated cards use 3. These weights apply within the selected group. With spacing off, queued misses come first, followed by weighted draws that skip the last card when possible. Neutral draws and topics with no variation use the original shuffle when spacing is off. The quiz uses its own random stream. Opponent level, timers, damage, mastery and reported accuracy are independent of these preferences.
+
+### Selection checks
+
+- Exercise both features together, each alone and both off. Verify that START → QUIZ and F10 show the same values.
+- Check the interval boundaries, a wrong answer followed by a successful retry, and a timeout on a mastered card. Verify that a restart preserves the schedule and switching topics or playthroughs isolates progress.
+- Test the five-answer minimum, both accuracy thresholds and the rolling window. Cover single-card, single-rating and unrated banks.
+- Load an existing v0.5.0 profile and simulate storage failures. Confirm that prior results survive and battles remain playable.
+
+For a live spacing check, use a fresh topic containing three questions. Miss the first in Practice, complete the retry, then answer a second question correctly. The next deal should bring back the first question. The third question is still unseen and the topic counter is even. Verify the two switches below Finals on the game display and confirm persistence after restarting.
