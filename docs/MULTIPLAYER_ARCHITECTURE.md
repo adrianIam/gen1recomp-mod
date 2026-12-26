@@ -1,0 +1,57 @@
+# Multiplayer architecture proposal
+
+[Gameplay decisions](MULTIPLAYER.md) · [Roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md)
+
+**Status — design only.** The module names and approaches below are candidates. No LAN transport, menu, protocol or save migration has been implemented. The first investigation is whether the existing mod API can support the design on the target Gen1Recomp build.
+
+## What the engine already provides
+
+The links below pin the upstream revision inspected for this plan. Record the actual engine revision for each test run. A source review cannot establish compatibility with a player's installation.
+
+| Evidence | Implication for Pokequiz |
+| --- | --- |
+| The [mod manifest](../book_battlers/manifest.json) requests only `engine_internals`. The [upstream sandbox](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/mods/Sandbox.lua#L41-L88) gates sockets and ENet behind `network`. | Direct LAN networking would need a permission change. Check permission behaviour in the mod manager and defer network activity until the player opts in. |
+| The [native LAN host](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/Net.lua#L429-L436) rejects a second remote peer. [LinkState](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/LinkState.lua#L107-L130) can adopt an already paired connection. | A room for eight needs additional session management. Test a separate connection per pair or an isolated channel through the room. Closing a match must leave the room available. |
+| [World actors and map events](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/docs/modding.md#L470-L542) support passable actors, independent steps, placement and interaction. | A remote trainer could be represented locally without replaying the other trainer's story scripts. |
+| [Party reconstruction](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/Protocol.lua#L126-L184) accepts a forced level. [Link battles](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/LinkBattle.lua#L225-L242) use copies. | Build the selected rosters at level 50. Retain the mapping to each original party member for participation and XP. |
+| [Link battle turn order](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/LinkBattle.lua#L557-L575) calls a mod hook. [Native ordering](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/battle/TurnOrder.lua#L10-L44) handles priority, effective Speed and the shared tie roll. | Prove that both devices can compare adjusted Speed consistently, including when the guest sees the opposite side as the player. |
+| The [action message](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/Wire.lua#L225-L238) has no fields for quiz grades or time. | A turn hook alone is insufficient. Prove that quiz outcomes reach both simulations before actions resolve. |
+| [Battle completion](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/LinkState.lua#L400-L423) exposes the result and party copies. [Trading](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/LinkState.lua#L630-L697) changes the actual party and saves locally. | Keep the two save paths separate. A local autosave gives no guarantee that the other device saved successfully. |
+
+## Proposed responsibilities
+
+Keep the existing `book_battlers` install folder and ID. The following names describe possible Lua modules within that folder. Combine or split them after the feasibility work.
+
+| Candidate files | Responsibility |
+| --- | --- |
+| `multiplayer.lua`, `network.lua`, `lobby.lua` | Start and stop LAN activity, discover rooms, check PINs and compatibility, maintain membership and host timer settings. |
+| `presence.lua`, `challenges.lua` | Draw visible trainers, handle local and remote invitations, negotiate teams and prices, and prevent overlapping commitments by the same trainer. |
+| `pvp.lua`, `turn_order.lua` | Run one paired battle and coordinate the quiz, timing, priority and damage calculations on each device. |
+| `trading.lua` | Hand a confirmed pair to the native trade flow and return them to the room. |
+| `rewards.lua`, `records.lua`, `recovery.lua` | Track participation, apply each result once, recover interrupted activity and transfer hosting. |
+
+### Separate room and match state
+
+A candidate room host maintains membership, timers and which players are busy. Each battle or trade has its own identity and two participants. A room host can also play in a match. The room must continue processing membership and other pairs while the host is in a question, menu or trade animation.
+
+Share the minimum presence data needed for map, position, facing and availability. Keep story flags, question text, answer choices and learner histories on the owning device. Check compatibility before a paired activity. Different personal question banks are expected.
+
+### Resolve one turn on two devices
+
+1. Bind both players to the accepted format, prize and timer values. Give the match and each turn stable identifiers so a delayed message cannot resolve a later turn.
+2. Deal locally through [deck.lua](../book_battlers/deck.lua). Reuse the card across retries and keep quiz randomness separate from battle randomness. Measure the player's question time locally, excluding network waits.
+3. Exchange the committed action, first-attempt or retry status, grade and timing values for the matching turn. Check ranges, ownership and duplicates. A reported grade from a peer is not independently verified by this approach.
+4. Resolve only when both sides have the required inputs. Preserve switching, forced actions, move priority, immunity and the shared tie roll. Use the [approved Speed formula](MULTIPLAYER.md#turn-order). An exact comparison of rational scores would avoid inconsistent rounding.
+5. Apply each attacker's grade to that attack on both devices, even when the attacker is the remote opponent. Keep first-outcome recording local through [mastery.lua](../book_battlers/mastery.lua). Replayed messages must never record another result.
+
+The current [entry point](../book_battlers/main.lua) excludes link battles. Preserve that path for ordinary links. Verify that a negotiated Pokequiz match can intercept both attacks, handle a lost turn without spending PP and resume after interruption. Document any missing upstream capability before choosing an engine change.
+
+## Recovery and save boundaries
+
+**Hosting.** One approach is to replicate the roster, timer settings and active pair identifiers to potential successors. Give each hosting term a sequence number so late messages from the former host can be distinguished. Election and network partition rules still need review. Migrating the room must neither restart unrelated matches nor settle them.
+
+**Battles.** Investigate retaining the last agreed turn, pending inputs, local retry card, clocks and battle random state during the 60-second window. A returning player needs to resume without a second answer, turn or payout. A proposed pause would affect only that pair. A host who was battling also has the normal player reconnection window.
+
+**Rewards.** Consider checking both balances and reserving the agreed funds before starting. Track the result and individual award steps by match and original playthrough so a retry after a crash can identify completed work. Use actual level spans and the engine's [level-up and move-learning flow](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/battle/BattleState.lua#L4909-L4943). Never copy a level-50 match party into a save. Test level-up effects separately from restoration of pre-match health.
+
+**Limits.** Two independent saves can disagree after a connection or power failure. A winner cannot directly update an absent loser's save. An interrupted trade can also leave one device ahead of the other. Test recovery with disposable saves, including a restart after only one side has written. The [open decisions](MULTIPLAYER.md#decisions-still-open) include how to handle a peer that never returns. Treat unresolved transfers as a release risk.

@@ -1,0 +1,76 @@
+# Pokequiz multiplayer
+
+**Approved gameplay design · planned feature.** [Pokequiz v0.6.0](https://github.com/adrianIam/gen1recomp-mod/commit/927792a87f1b4caa094c0badec10fee7adc23e11) supports single-player quizzes. It has no multiplayer quiz mode. This document describes the intended experience for friends, families and classrooms.
+
+[Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Implementation roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md)
+
+## Join an adventure
+
+Multiplayer is optional within the existing Pokequiz mod. Up to **eight players including the host** use separate devices on the same Wi-Fi network. Players discover local sessions automatically and enter a PIN to join.
+
+The host plays normally and has administrative controls. They set each player's question timer on joining and can adjust it during the session. If the host leaves or disconnects, another connected player takes over automatically.
+
+Players see each other on the map, can interact and can walk through one another. Each keeps their own story, badges, inventory and save. Two players can stand in the same Gym even if only one has defeated its leader. Neither player's story events advance the other's game.
+
+## Challenge or trade
+
+Both actions are available by interacting with a nearby player or selecting a connected player from the player list. Independent pairs can battle and trade concurrently, including while the host is playing. Other players can keep exploring.
+
+- **Battle.** The challenger proposes 1v1, 3v3 or 6v6 and an amount of in-game money. The opponent can accept or decline those terms. A zero-prize friendly battle still awards full XP and Quizdex progress.
+- **Trade.** Both trainers must confirm the exchange. Trading is always available without host approval. A trade exchanges actual Pokémon between saves. The temporary level and restoration rules below apply only to battles.
+
+## Play a turn
+
+Both teams battle at **level 50** temporarily. Each player answers questions from their own topic using their own adaptive difficulty and spaced review history. A parent studying physics can battle a child practising addition. Opponent level never selects question difficulty.
+
+| Outcome on this turn | Attack | Speed bonus | Next quiz opportunity |
+| --- | --- | --- | --- |
+| Correct first attempt | 2× | Up to 50% | New question |
+| Wrong answer | ½× | None | Show the hint, cross out the choice and retry the same question |
+| Timeout | Lose this turn | None | Retry the same question |
+| Correct retry after a mistake or timeout | 2× | None | New question |
+
+The multiplier replaces ordinary type effectiveness as in single-player. Immunities still apply. A correct answer does not guarantee a hit. A timeout costs one turn, distinct from forfeiting a disconnected match.
+
+### Turn order
+
+Keep native move priority, including Quick Attack and Counter. For moves of equal priority, start from each Pokémon's effective Speed after stat stages and status effects such as paralysis. For a correct first attempt only, calculate
+
+**Adjusted Speed = effective Speed × (1 + 0.5 × fraction of time remaining)**
+
+The fraction is the player's remaining question time divided by their own allotted time. All other answers use effective Speed unchanged. Higher adjusted Speed acts first. Preserve the engine's shared tiebreaker for equal scores. The bonus lasts for this comparison only.
+
+| Player | Effective Speed | Used / allotted | Time left | Bonus | Adjusted Speed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Physics | 80 | 6 s / 30 s | 80% | 40% | 112 |
+| Addition | 100 | 4 s / 5 s | 20% | 10% | 110 |
+
+With two correct first attempts and equal move priority, Physics moves first. If the physics answer was a successful retry, its score would be 80 and Addition would move first.
+
+### Learning progress
+
+Multiplayer, single-player and Practice share each player's [Quizdex history](DEVELOPMENT.md#quizdex-data-and-retries) and [selection rules](DEVELOPMENT.md#question-selection). Record only the first outcome of each fresh question. A wrong answer followed by a correct retry remains 0/1 for accuracy. A timeout preserves the streak, counts separately and schedules review. Retries add no new outcome. The other player's results never enter this history.
+
+## Finish a battle
+
+Restore the real party's pre-battle levels, HP, status and PP before awarding progression. Record the outcome in each player's personal win/loss record. Transfer the agreed prize from the loser to the winner. Repeat wins against the same player earn full rewards.
+
+Only Pokémon on the winning side that actually entered battle earn XP. Use the XP span from each recipient's actual adventure level to the next level. An unused team member earns zero.
+
+| Format | XP per participant | Example for a 2,000 XP level span |
+| --- | ---: | ---: |
+| 1v1 | 10% | 200 XP |
+| 3v3 | 15% | 300 XP |
+| 6v6 | 20% | 400 XP |
+
+A disconnected battler has **60 seconds** to reconnect. If they do not return, the remaining player wins. When the missing player was also the session host, transfer hosting independently of the battle's reconnection window.
+
+## Decisions still open
+
+The following details need agreement before the affected work begins.
+
+- **Match setup.** How should team selection, undersized parties and move selection work? When should a timer change take effect in a running match?
+- **Recovery.** How should a session handle both battlers disconnecting, a network split, a draw or an interrupted trade? Which player inherits hosting when several qualify?
+- **Rewards.** How should fractional XP, maximum level, insufficient funds and wallet limits be handled? How should a disconnected player's outstanding prize transfer be reconciled if they never return?
+
+The [architecture proposal](MULTIPLAYER_ARCHITECTURE.md) identifies technical options and constraints. It leaves these gameplay decisions open.
