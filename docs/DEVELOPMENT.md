@@ -2,6 +2,12 @@
 
 Use `main` for new work. [Book Battlers 0.4.0](https://github.com/adrianIam/gen1recomp-mod/commit/429d53661222f5dade30ab143679a8629de96fe5) added the in-game quiz settings and clearer question layout. [Pokequiz 0.5.0](https://github.com/adrianIam/gen1recomp-mod/commit/4199f13aebf30ac1d3bb6c288b5c936c918445d5) kept those features and added Quizdex. Pokequiz 0.6.0 adds [spaced repetition and adaptive difficulty](#question-selection).
 
+## Planned multiplayer integration
+
+The [multiplayer specification](MULTIPLAYER.md) records the agreed LAN gameplay. Multiplayer is planned for the existing mod. The [architecture proposal](MULTIPLAYER_ARCHITECTURE.md), [roadmap](MULTIPLAYER_ROADMAP.md) and [test plan](MULTIPLAYER_TESTING.md) cover future work. The module map and runnable tests below describe the current release.
+
+In v0.6.0, `supported` in [main.lua](../book_battlers/main.lua) excludes link battles. Removing that check alone would leave the two devices without a shared quiz result. A future match needs to coordinate both attacks and the turn order while keeping each trainer's question selection and Quizdex recording local. Check the [engine integration points](MULTIPLAYER_ARCHITECTURE.md#what-the-engine-already-provides) against the installed build first.
+
 ## Run the tests
 
 Run the suite from the repository root with Lua 5.3 or newer.

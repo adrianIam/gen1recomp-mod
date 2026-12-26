@@ -11,6 +11,14 @@ Start from `main`. It includes the earlier Book Battlers quiz UI and the Pokequi
 - Preserve existing topic names and `QuestionID` values for wording edits. Give distinct questions new IDs. Keep legacy CSVs usable and retain the physics pack's modelling notes and sources.
 - Keep ROMs, imported assets, personal saves and learner profiles out of commits. Use synthetic fixtures in tests.
 
+## Planned multiplayer work
+
+Read the [gameplay specification](docs/MULTIPLAYER.md) and [proposed architecture](docs/MULTIPLAYER_ARCHITECTURE.md) before changing link behaviour. The [roadmap](docs/MULTIPLAYER_ROADMAP.md) and [test plan](docs/MULTIPLAYER_TESTING.md) describe future work. Confirm open gameplay decisions with the maintainer before implementing them.
+
+- Keep solo play independent of networking. Preserve the native link path outside an agreed Pokequiz match.
+- Keep each player's learning history local and count a fresh question once across retries and reconnects. Separate temporary battle copies from changes to real parties, wallets and records.
+- For multiplayer changes, report which cases used simulations and which ran on separate devices. Use disposable saves for trade and recovery checks.
+
 ## Verify the change
 
 Run these checks from the repository root with Lua 5.3 or newer.

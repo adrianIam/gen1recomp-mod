@@ -1,0 +1,31 @@
+# Multiplayer implementation roadmap
+
+[Gameplay decisions](MULTIPLAYER.md) · [Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Test plan](MULTIPLAYER_TESTING.md)
+
+**Planning only.** All nine stages are pending. The current mod remains v0.6.0. These are proposed checkpoints for future implementation, with no release dates or version assignments.
+
+## Start with the uncertainties
+
+The largest risks are coordinating several pairs through an engine built for two peers, keeping both battle simulations identical and recovering changes to separate saves. Investigate those risks first. A working lobby alone cannot establish that a quiz battle or interrupted trade is safe.
+
+## Proposed stages
+
+| Stage | Work | Evidence for completion |
+| --- | --- | --- |
+| 1. Engine feasibility | Record the engine build. Probe LAN access, discovery, paired channels, turn hooks, reconnect state and save boundaries using disposable data. | Demonstrate a graded turn from opposite perspectives with equal final state. Show a paired activity can exit while the room stays open. List any engine changes needed, with evidence. |
+| 2. Hosting and joining | Discover sessions, enter a PIN, assign timers and manage up to eight players including the playing host. | Join eight devices, reject a ninth and a wrong PIN, change one timer and confirm the other seven remain unchanged. Verify solo play with networking inactive. |
+| 3. Shared presence | Sync movement, facing, map changes and departures. Keep other trainers passable. | Two players with different badges can meet, cross paths and leave a map without blocking controls or changing story flags. |
+| 4. Invitations and trading | Provide nearby and player-list requests, acceptance, rejection and native trade confirmation. | Complete a trade from each entry point on disposable saves. Declining leaves both parties intact. Record the result of interruption tests before exposing real saves. |
+| 5. Competitive battles | Agree on format and prize. Prepare temporary level-50 parties and track entrants. | Run 1v1, 3v3 and 6v6. Show that the original parties retain their state. Demonstrate independent paired activities with the host playing. |
+| 6. Quiz turns | Integrate local topic selection, adaptive history, spaced reviews, retries, timeouts, Speed and attack grading. | Both devices agree on order, HP, PP and status across the [turn cases](MULTIPLAYER_TESTING.md#quiz-turns). Each profile records its own first outcomes exactly once. |
+| 7. Rewards and records | Apply participant XP, personal records and agreed transfers. Exercise recovery before using persistent rewards. | Check all formats, repeat wins and zero-prize matches. Replaying a result cannot duplicate an award. Show balanced transfers on both saves. |
+| 8. Recovery and host migration | Restore interrupted matches, enforce the 60-second rule and pass hosting to a connected player. | Reconnect before expiry, let a separate match expire and transfer hosting during active play. Verify unrelated activities continue. Reconcile interrupted trades and payouts on restart. |
+| 9. Regression and release review | Run the [full matrix](MULTIPLAYER_TESTING.md), including mixed activities on eight devices. Document supported builds and known limits. | Report simulated and live results separately. Check existing profiles, solo battles, native links and clean shutdown. Update player-facing installation and control guides to match verified behaviour. |
+
+## Decisions to revisit
+
+- Before sessions and team selection, settle timer updates, roster selection and ineligible parties.
+- Before persistent changes, agree on incomplete trades, wallet limits, XP rounding, maximum level and outstanding payments.
+- Before recovery, decide host succession, split sessions and ambiguous match outcomes.
+
+Keep the [gameplay specification](MULTIPLAYER.md#decisions-still-open) as the central list of unresolved choices. Each stage should report what worked, the exact build tested, any remaining uncertainty and which regression checks ran.
