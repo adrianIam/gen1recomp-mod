@@ -3,11 +3,11 @@
   "name": "Pokequiz",
   "version": "0.6.0",
   "api": 2,
-  "permissions": ["engine_internals"],
+  "permissions": ["engine_internals", "network"],
   "entry": "main.lua",
   "profile": "overhaul",
   "category": "MECHANIC",
   "experimental": true,
   "games": ["gen1"],
-  "description": "START menu. QUIZ settings and QUIZDEX progress."
+  "description": "Test build. START > LAN LAB runs a Wi-Fi check. No multiplayer battles."
 }

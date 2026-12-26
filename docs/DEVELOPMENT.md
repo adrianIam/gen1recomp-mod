@@ -144,3 +144,39 @@ For harder draws, the base weight equals the CSV rating (1 to 5). Easier draws u
 - Load an existing v0.5.0 profile and simulate storage failures. Confirm that prior results survive and battles remain playable.
 
 For a live spacing check, use a fresh topic containing three questions. Miss the first in Practice, complete the retry, then answer a second question correctly. The next deal should bring back the first question. The third question is still unseen and the topic counter is even. Verify the two switches below Finals on the game display and confirm persistence after restarting.
+
+## LAN LAB diagnostic
+
+Follow the [two-device guide](LAN_TEST.md) for the live check. This test build adds the manifest's `network` permission. Selecting Host or Join in [lan_screen.lua](../book_battlers/lan_screen.lua) opens a nonblocking IPv4 UDP socket. The screen owns the socket and closes it on exit. [lan_lab.lua](../book_battlers/lan_lab.lua) has no game, storage or party reference.
+
+The guest broadcasts a discovery request once per second. Only private, link-local and loopback IPv4 sources are accepted. The host replies with a room ID. A guest sends a temporary PIN to its chosen host in plaintext. This is a trusted-network diagnostic. The PIN helps players select the intended room and provides no protection from someone monitoring the network.
+
+The host checks up to seven guests independently. Both peers check the exact fixture strings and compute the expected outcome with [lan_turn.lua](../book_battlers/lan_turn.lua). The scripted cases exercise proportional Speed bonuses with different timers, retries, wrong answers, priority, either or both timeouts, and a genuine tie. This probe reports a tie without consuming battle randomness. It never changes the link battle handlers.
+
+The guest retries a join for up to ten seconds. After joining, four seconds of silence displays a warning. At 60 seconds of silence the lab expires the peer. Short interruptions can recover on the same socket. Closing the host ends this test room. No battle forfeits, host elections or durable reconnects occur here.
+
+### Local checks
+
+Run from the mod repository root with Lua 5.3 or newer. Only the third test requires LuaSocket. It binds to loopback and redirects discovery to the host's local port.
+
+```sh
+lua tests/quizdex.lua
+lua tests/lan_lab.lua
+lua tests/lan_udp.lua
+git diff --check
+```
+
+The first two suites cover single-player regression, both lab screens, scripted order, dropped and duplicate packets, stale joins and simulated pauses of 59.9, 60 and 60.1 seconds. The loopback test covers a wrong PIN, a full room, a ninth device, rejoining and port reuse. A single machine cannot validate Wi-Fi broadcast delivery or the operating system's local network prompt.
+
+### Optional engine probe
+
+Use a separate checkout of [Gen1Recomp at be8cad3](https://github.com/bryanthaboi/gen1recomp/tree/be8cad3636df7e897daac3a1272b989f97c76e59). Run [lan_engine.lua](../tests/lan_engine.lua) from that checkout's root with Lua 5.3 and the absolute path to this mod repository. Only the upstream test fixtures are used.
+
+```sh
+MOD=/absolute/path/to/gen1recomp-mod
+POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_engine.lua" "$MOD"
+```
+
+The control deliberately forces the single-player flinch into a link battle. Expect desync warnings in those 24 trials on the pinned revision. The experimental hook supplies both timeout flags in advance and skips a tie roll when only one move remains. The 96 test turns check equal random draw counts, mirrored state and unchanged PP on forfeited moves. Delivering these flags in a real battle still needs testing.
+
+The final checks inspect in-memory save snapshots. On this revision, stopping after the first native trade write duplicates one trainer's Pokémon in both write orders. A model of two separate writes for a 100-unit prize can create or lose 100 units at the same boundary. These are failure demonstrations. No prize code or trade recovery is installed by the lab. Keep live transfers out of playtesting until recovery has been verified.

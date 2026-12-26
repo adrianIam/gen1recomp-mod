@@ -5,6 +5,21 @@ and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
 with your own supported Red, Blue or Yellow game already imported. No game,
 ROM, sprites, music, saved progress or network services are included.
 
+LAN LAB TEST BUILD
+
+Use two devices on the same trusted private Wi-Fi with this test build.
+It requests network permission. Back up the mod and saves before testing.
+On the map, open START > LAN LAB. Choose Host a test on one device and
+Join a test on the other. Match the ROOM number and press A. Enter the
+host's four-digit PIN with Left/Right to move and Up/Down to change a
+digit. Press A. Both screens should show PASS 8/8 turns. On the host,
+look for Players 2 / 8 and Verified 1 / 1. B leaves or closes the test.
+
+The PIN travels unencrypted. Keep it private. The test uses scripted data
+and does not access your save or Quizdex. No player battles, trades or
+prizes are available through LAN LAB. Close the game and restore your
+previous book_battlers folder to return to the regular version.
+
 UPGRADING FROM PREVIOUS VERSIONS
 
 Pokequiz was previously called Book Battlers. It keeps the book_battlers

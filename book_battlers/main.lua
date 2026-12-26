@@ -47,7 +47,9 @@ return function(mod)
   mod.options:define(settings)
   local mastery=part("mastery.lua")(mod,bank)
   local dexId=part("quizdex.lua")(mod,bank,mastery,view)
-  part("settings.lua")(mod,settings,view,bank,dexId)
+  local turns=part("lan_turn.lua")
+  local labId=part("lan_screen.lua")(mod,view,part("lan_lab.lua")(turns),turns,Q.random)
+  part("settings.lua")(mod,settings,view,bank,dexId,labId)
 
   -- An analytics failure must never block a move or change the grade.
   local function record(screen,result)

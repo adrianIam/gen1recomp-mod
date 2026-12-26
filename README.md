@@ -1,5 +1,7 @@
 # Pokequiz
 
+> **LAN test build based on v0.6.0.** Use [the two-device test guide](docs/LAN_TEST.md) to try **START → LAN LAB** on trusted Wi-Fi. This build requests network access for a scripted connection check. Multiplayer battles, shared adventure and trading are still in development.
+
 Pokequiz turns single-player battles in [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) into four-choice quizzes. It includes 36 primary maths questions and 40 Year 12 physics questions in [Pikachu Storm](book_battlers/question_sets/Pikachu-Storm-Year12.csv).
 
 ## Quizdex

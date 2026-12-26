@@ -1,6 +1,6 @@
 -- The regular START menu stays underneath this screen. F10 and QUIZ
 -- share both the schema and Gen1Recomp's writer (including change events).
-return function(mod,rows,view,bank,dexId)
+return function(mod,rows,view,bank,dexId,labId)
   local id="PokequizSettings"
   local labels={topic="Topic",mode="Quiz",attack="Moves",slow="Trainers",
                 fast="Gym / rival",extraFast="Finals",spaced="Spaced review",adaptive="Adaptive"}
@@ -77,7 +77,9 @@ return function(mod,rows,view,bank,dexId)
     local list=nextItems(game,items)
     mod.ui.insertBefore(list,"QUIT",{label="QUIZ",keepOpen=true,
       onSelect=function() mod.ui.push(game,id) end})
-    return mod.ui.insertBefore(list,"QUIT",{label="QUIZDEX",keepOpen=true,
+    mod.ui.insertBefore(list,"QUIT",{label="QUIZDEX",keepOpen=true,
       onSelect=function() mod.ui.push(game,dexId) end})
+    return mod.ui.insertBefore(list,"QUIT",{label="LAN LAB",keepOpen=true,
+      onSelect=function() mod.ui.push(game,labId) end})
   end)
 end
