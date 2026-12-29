@@ -63,5 +63,5 @@ Tested mod `fdd7896` (includes focus fix `b8635e4`), based on `prototype/lan-lab
 ## Next implementation check
 
 1. Stage 2 focuses on hosting, joining and per-player timers. The next device check should cover new room controls, wrong-PIN rejection and changing one player’s timer without affecting the other. Full capacity still requires eight players and a ninth join attempt.
-2. Before implementing session timer changes, team or move selection, confirm the [open decisions](MULTIPLAYER.md#decisions-still-open). Keep real trades and payouts disabled pending recovery policy and disposable restart tests.
+2. Apply host timer changes on the affected player’s next turn, including retries. Before implementing team or move selection, confirm the [open decisions](MULTIPLAYER.md#decisions-still-open). Keep real trades and payouts disabled pending recovery policy and disposable restart tests.
 3. Shared exploration, eight-device use, simultaneous pairs on hardware, migration, battle forfeits and durable reconnect remain unverified. The 60-second lab expiry removes a seat and awards nothing.

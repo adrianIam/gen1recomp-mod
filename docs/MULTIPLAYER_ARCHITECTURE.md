@@ -38,7 +38,7 @@ Share the minimum presence data needed for map, position, facing and availabilit
 
 ### Resolve one turn on two devices
 
-1. Bind both players to the accepted format, prize and timer values. Give the match and each turn stable identifiers so a delayed message cannot resolve a later turn.
+1. Bind both players to the accepted format and prize. At the start of each turn, agree on each player’s current allowance and use it for that turn’s countdown, timing validation and Speed calculation. Apply changes received during the turn on the next turn, including retries. Give the match and each turn stable identifiers so a delayed message cannot resolve a later turn.
 2. Deal locally through [deck.lua](../book_battlers/deck.lua). Reuse the card across retries and keep quiz randomness separate from battle randomness. Measure the player's question time locally, excluding network waits.
 3. Exchange the committed action, first-attempt or retry status, grade and timing values for the matching turn. Check ranges, ownership and duplicates. A reported grade from a peer is not independently verified by this approach.
 4. Resolve only when both sides have the required inputs. Preserve switching, forced actions, move priority, immunity and the shared tie roll. Use the [approved Speed formula](MULTIPLAYER.md#turn-order). An exact comparison of rational scores would avoid inconsistent rounding.

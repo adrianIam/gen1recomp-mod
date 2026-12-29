@@ -24,7 +24,7 @@ The largest risks are coordinating several pairs through an engine built for two
 
 ## Decisions to revisit
 
-- Before sessions and team selection, settle timer updates, roster selection and ineligible parties.
+- Before team selection, settle roster selection and ineligible parties.
 - Before persistent changes, agree on incomplete trades, wallet limits, XP rounding, maximum level and outstanding payments.
 - Before recovery, decide host succession, split sessions and ambiguous match outcomes.
 

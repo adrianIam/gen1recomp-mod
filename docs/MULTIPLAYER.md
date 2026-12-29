@@ -21,6 +21,8 @@ Both actions are available by interacting with a nearby player or selecting a co
 
 ## Play a turn
 
+During a battle, a host’s timer change takes effect on the affected player’s **next turn**, including a retry after a wrong answer or timeout. The current countdown and its Speed calculation keep the original allowance. A retry still earns no Speed bonus.
+
 Both teams battle at **level 50** temporarily. Each player answers questions from their own topic using their own adaptive difficulty and spaced review history. A parent studying physics can battle a child practising addition. Opponent level never selects question difficulty.
 
 | Outcome on this turn | Attack | Speed bonus | Next quiz opportunity |
@@ -69,7 +71,7 @@ A disconnected battler has **60 seconds** to reconnect. If they do not return, t
 
 The following details need agreement before the affected work begins.
 
-- **Match setup.** How should team selection, undersized parties and move selection work? When should a timer change take effect in a running match?
+- **Match setup.** How should team selection, undersized parties and move selection work?
 - **Recovery.** How should a session handle both battlers disconnecting, a network split, a draw or an interrupted trade? Which player inherits hosting when several qualify?
 - **Rewards.** How should fractional XP, maximum level, insufficient funds and wallet limits be handled? How should a disconnected player's outstanding prize transfer be reconciled if they never return?
 
