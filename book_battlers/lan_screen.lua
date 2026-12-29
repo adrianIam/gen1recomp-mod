@@ -34,7 +34,13 @@ return function(mod,view,Lab,turn,random)
         elseif hit("a") then start() end
         return
       end
+      -- Keep focus on the same room when a different listing expires.
+      local focused=lab.rooms[s.index]
       lab:update()
+      if lab.mode=="scan" then
+        s.index=math.max(1,math.min(s.index,#lab.rooms))
+        for i,r in ipairs(lab.rooms) do if r==focused then s.index=i end end
+      end
       if lab.error then problem=lab.error; stop(); return end
       if lab.mode~="scan" then return end
       if s.room then
@@ -47,7 +53,6 @@ return function(mod,view,Lab,turn,random)
           s.room,s.pin=nil,nil
         end
       elseif #lab.rooms>0 then
-        s.index=math.min(s.index,#lab.rooms)
         if hit("up") then s.index=(s.index-2)%#lab.rooms+1
         elseif hit("down") then s.index=s.index%#lab.rooms+1
         elseif hit("a") then
@@ -63,6 +68,14 @@ return function(mod,view,Lab,turn,random)
     local function row(y,label,colour)
       ui.box(4,y,152,16,colour or paper)
       ui.line(label,9,y+1,143,ink)
+    end
+    local function option(y,label,selected)
+      ui.box(4,y,152,16,selected and sun or paper)
+      if selected then
+        ui.box(6,y+2,148,12,ink)
+        ui.line(">",9,y+1,10,sun)
+      end
+      ui.line(label,21,y+1,131,selected and paper or ink)
     end
     local function line(y,label,c) ui.line(label,7,y,146,c or paper) end
     local function draw()
@@ -87,8 +100,8 @@ return function(mod,view,Lab,turn,random)
           line(69,"network permission.")
         end
       elseif not lab then
-        row(22,"Host a test",s.choice==1 and sun or paper)
-        row(41,"Join a test",s.choice==2 and sun or paper)
+        option(22,"Host a test",s.choice==1)
+        option(41,"Join a test",s.choice==2)
         line(66,"Trusted Wi-Fi only.",mint)
         line(82,"Test data only.")
         line(98,"No trades or rewards.")
@@ -109,7 +122,13 @@ return function(mod,view,Lab,turn,random)
         for i=1,4 do
           local x=16+(i-1)*33
           ui.box(x,62,28,20,s.digit==i and sun or paper)
-          ui.line(tostring(s.pin[i]),x+10,65,12,ink)
+          if s.digit==i then
+            ui.box(x+2,64,24,16,ink)
+            ui.line("["..s.pin[i].."]",x+4,65,22,paper)
+            ui.box(x+4,84,20,3,sun)
+          else
+            ui.line(tostring(s.pin[i]),x+10,65,12,ink)
+          end
         end
         line(91,"Left/right  Move")
         line(106,"Up/down     Change")
@@ -124,7 +143,7 @@ return function(mod,view,Lab,turn,random)
         else
           local r=lab.rooms[s.index]
           line(24,"Select room  "..s.index.."/"..#lab.rooms)
-          row(46,"ROOM  "..r.id,sun)
+          option(46,"ROOM  "..r.id,true)
           line(74,"Match the host's ID.")
           if #lab.rooms>1 then line(98,"Up/down  Change",mint) end
           footer="A  PIN     B  Back"
