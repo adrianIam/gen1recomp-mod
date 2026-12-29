@@ -2,6 +2,12 @@
 
 **Goal** — Two devices discover the same room and agree on eight scripted turns. Allow about five minutes once both games can reach the map. You can use any party and either topic.
 
+## Result reported 29 December 2026
+
+**Passed on two devices without internet access.** On [build 5034979](https://github.com/adrianIam/gen1recomp-mod/commit/5034979f387b5f8fc2982e347c8c5efaa09a43d4), each device displayed **PASS 8/8 turns** as host and again as guest. The room appeared automatically, rejoining worked and the tester reported no errors. The original two-device connectivity check is complete.
+
+**Menu focus needs follow-up.** The tester had to count arrow presses to work out which option was selected. On the next playable build, verify that the current action and PIN digit are easy to identify at a glance. See the [full results and implementation handoff](https://github.com/adrianIam/gen1recomp-mod/blob/8775fb8bd71c00c05444666ec65e88783937e9e8/docs/MULTIPLAYER_VALIDATION.md) for R7 and remaining multiplayer tests.
+
 ## Before you start
 
 1. Use two devices on the same trusted, private Wi-Fi. Both need a working Gen1Recomp installation with your own imported game. Use matching Gen1Recomp builds if possible.
@@ -25,6 +31,8 @@ The lab opens its socket when you choose Host or Join. The four-digit PIN travel
 | Guest | Same ROOM number and **PASS 8/8 turns** |
 
 The host counts verified guests, so **1 / 1** means the only guest confirmed every turn. A pass checks discovery, joining, two-way traffic and agreement on fixed examples. Actual multiplayer battles, saving, host migration and reconnecting to a live match are outside this test.
+
+For a full repeat, close the room, swap host and guest and run the same steps again.
 
 ## If something goes wrong
 
