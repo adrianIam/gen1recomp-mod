@@ -1,12 +1,12 @@
 # Pokequiz Wi-Fi test
 
-**Next manual check · R7 and paired turns.** Allow about five minutes on two devices. Use matching Stage 1 builds. The earlier Wi-Fi check already passed. Join once to reach the new **Pair test**. There is no need to swap hosts or repeat the old rejoin exercise.
+**Passed · R7 and paired turns.** The maintainer reported no issues with the two-device checklist and confirmed that Quizdex was unchanged. No repeat is needed on the tested Stage 1 build. The steps below are retained for regression testing.
 
 ## Result reported 29 December 2026
 
 **Passed on two devices without internet access.** On [build 5034979](https://github.com/adrianIam/gen1recomp-mod/commit/5034979f387b5f8fc2982e347c8c5efaa09a43d4), each device displayed **PASS 8/8 turns** as host and again as guest. The room appeared automatically, rejoining worked and the tester reported no errors. The original two-device connectivity check is complete.
 
-**Menu focus needs device verification.** This build adds a cursor and inverted focus to actions and rooms, brackets and an underline to the PIN digit, and an outline to the selected quiz answer. See the [full results and implementation handoff](https://github.com/adrianIam/gen1recomp-mod/blob/8775fb8bd71c00c05444666ec65e88783937e9e8/docs/MULTIPLAYER_VALIDATION.md) for R7 and remaining multiplayer tests.
+**Menu focus passed on the paired build.** This build adds a cursor and inverted focus to actions and rooms, brackets and an underline to the PIN digit, and an outline to the selected quiz answer. See the [full results and implementation handoff](MULTIPLAYER_VALIDATION.md#live-pair-test) for R7 and remaining multiplayer tests.
 
 ## Before you start
 

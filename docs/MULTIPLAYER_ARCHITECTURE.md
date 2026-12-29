@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md)
 
-**Status — feasibility testing in progress.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The production modules and protocol remain proposals. Match integration and recovery still need validation.
+**Status — Stage 1 feasibility passed.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The [paired diagnostic](MULTIPLAYER_VALIDATION.md#live-pair-test) also passed two graded turns and room return. Full matches, persistent progression and recovery still need validation.
 
 ## What the engine already provides
 

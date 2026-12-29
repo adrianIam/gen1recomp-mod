@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Test plan](MULTIPLAYER_TESTING.md)
 
-**Stage 1 in progress.** The [two-device offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) passed in both roles on the diagnostic branch. The [paired quiz check](MULTIPLAYER_VALIDATION.md#paired-integration-results) passed on loopback. Next run the [two-device focus and turn checklist](LAN_TEST.md). Stages 2–9 remain open. The released mod remains v0.6.0.
+**Stage 1 feasibility passed. Stage 2 is next.** Both the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) and the [two-device Pair test](MULTIPLAYER_VALIDATION.md#live-pair-test) passed. The [automated checks](MULTIPLAYER_VALIDATION.md#paired-integration-results) covered concurrent pairs and identified unsafe interrupted writes. Keep persistent transfers disabled pending recovery work. The released mod remains v0.6.0.
 
 ## Start with the uncertainties
 
