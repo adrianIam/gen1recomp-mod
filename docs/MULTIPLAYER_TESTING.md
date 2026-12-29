@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Roadmap](MULTIPLAYER_ROADMAP.md)
 
-**Planned checks.** Multiplayer has not been implemented. The cases below describe expected behaviour for future tests. No multiplayer results are claimed.
+**29 December 2026.** The [two-device offline Wi-Fi test](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) passed in both host and guest roles. This covers discovery, joining and rejoining within R2. The lab's 8/8 score counts scripted turn comparisons. Live quiz turns are still untested. R7 records an open usability issue. See [automated results and limitations](MULTIPLAYER_VALIDATION.md#automated-evidence-and-limits) before marking a case complete.
 
 ## Baseline and setup
 
@@ -22,11 +22,12 @@ For future automated tests, use synthetic parties, deterministic rolls, fake clo
 | Case | Exercise | Expected result |
 | --- | --- | --- |
 | R1 | Play solo without joining, then try an ordinary link battle. | Existing single-player behaviour and native link rules remain intact. |
-| R2 | Discover a session, try a wrong PIN, join correctly, fill all eight places and attempt a ninth join. | The playing host counts as one. Wrong PINs and excess players cannot join. |
+| R2 | On Wi-Fi with no external internet, discover a session, join by PIN, leave and rejoin. Repeat with the other device hosting. Try a wrong PIN, fill all eight places and attempt a ninth join. | Discovery is automatic. Both devices can host and rejoin as guests. The playing host counts as one. Wrong PINs and excess players cannot join. |
 | R3 | Set different timers on arrival. Change one player's allowance during the session. | Only that player changes. Verify the agreed activation point for a match in progress once decided. |
 | R4 | Meet on a route, walk through each other, enter a building, return, then disconnect. | Correct position and facing, no blocking or stale trainer. Story events, badges and local encounters remain independent. |
 | R5 | Send challenges and trade invitations both nearby and remotely. Decline, then accept a fresh invitation. | Declines cause no save changes. Both sides agree on the selected terms. No player joins two activities at once. |
 | R6 | Run four independent battles. Repeat with two battles, a trade and two explorers. Include the host in an activity. | Each pair receives only its own actions. Other players and the room remain responsive. |
+| R7 | Open Host/Join, switch options, select a room and edit each PIN digit. Back out and return. Repeat for player lists and confirmations when available. | On each device the player can identify the selected row, editable digit or action before pressing A, including on first entry and return, without counting button presses. |
 
 ## Quiz turns
 

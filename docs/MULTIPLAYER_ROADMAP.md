@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Test plan](MULTIPLAYER_TESTING.md)
 
-**Planning only.** All nine stages are pending. The current mod remains v0.6.0. These are proposed checkpoints for future implementation, with no release dates or version assignments.
+**Stage 1 in progress.** The [two-device offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) passed in both roles on the diagnostic branch. The next check is a [paired quiz turn with real message delivery](MULTIPLAYER_VALIDATION.md#next-implementation-check). Stages 2–9 remain open. The released mod remains v0.6.0.
 
 ## Start with the uncertainties
 
@@ -13,7 +13,7 @@ The largest risks are coordinating several pairs through an engine built for two
 | Stage | Work | Evidence for completion |
 | --- | --- | --- |
 | 1. Engine feasibility | Record the engine build. Probe LAN access, discovery, paired channels, turn hooks, reconnect state and save boundaries using disposable data. | Demonstrate a graded turn from opposite perspectives with equal final state. Show a paired activity can exit while the room stays open. List any engine changes needed, with evidence. |
-| 2. Hosting and joining | Discover sessions, enter a PIN, assign timers and manage up to eight players including the playing host. | Join eight devices, reject a ninth and a wrong PIN, change one timer and confirm the other seven remain unchanged. Verify solo play with networking inactive. |
+| 2. Hosting and joining | Discover sessions, enter a PIN, assign timers and manage up to eight players including the playing host. | Join eight devices, reject a ninth and a wrong PIN, change one timer and confirm the other seven remain unchanged. Verify solo play with networking inactive. Check [menu focus](MULTIPLAYER_VALIDATION.md#menu-focus-issue) on both devices (R7). |
 | 3. Shared presence | Sync movement, facing, map changes and departures. Keep other trainers passable. | Two players with different badges can meet, cross paths and leave a map without blocking controls or changing story flags. |
 | 4. Invitations and trading | Provide nearby and player-list requests, acceptance, rejection and native trade confirmation. | Complete a trade from each entry point on disposable saves. Declining leaves both parties intact. Record the result of interruption tests before exposing real saves. |
 | 5. Competitive battles | Agree on format and prize. Prepare temporary level-50 parties and track entrants. | Run 1v1, 3v3 and 6v6. Show that the original parties retain their state. Demonstrate independent paired activities with the host playing. |

@@ -2,7 +2,7 @@
 
 **Approved gameplay design · planned feature.** [Pokequiz v0.6.0](https://github.com/adrianIam/gen1recomp-mod/commit/927792a87f1b4caa094c0badec10fee7adc23e11) supports single-player quizzes. It has no multiplayer quiz mode. This document describes the intended experience for friends, families and classrooms.
 
-[Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Implementation roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md)
+[Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Implementation roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md) · [Validation and handoff](MULTIPLAYER_VALIDATION.md)
 
 ## Join an adventure
 

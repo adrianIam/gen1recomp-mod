@@ -4,7 +4,7 @@ Use `main` for new work. [Book Battlers 0.4.0](https://github.com/adrianIam/gen1
 
 ## Planned multiplayer integration
 
-The [multiplayer specification](MULTIPLAYER.md) records the agreed LAN gameplay. Multiplayer is planned for the existing mod. The [architecture proposal](MULTIPLAYER_ARCHITECTURE.md), [roadmap](MULTIPLAYER_ROADMAP.md) and [test plan](MULTIPLAYER_TESTING.md) cover future work. The module map and runnable tests below describe the current release.
+The [multiplayer specification](MULTIPLAYER.md) records the agreed LAN gameplay. The separate LAN LAB prototype passed a two-device offline Wi-Fi check. Read the [results, menu focus issue and next checks](MULTIPLAYER_VALIDATION.md) alongside the [architecture proposal](MULTIPLAYER_ARCHITECTURE.md), [roadmap](MULTIPLAYER_ROADMAP.md) and [test plan](MULTIPLAYER_TESTING.md). The module map and runnable tests below describe the current release.
 
 In v0.6.0, `supported` in [main.lua](../book_battlers/main.lua) excludes link battles. Removing that check alone would leave the two devices without a shared quiz result. A future match needs to coordinate both attacks and the turn order while keeping each trainer's question selection and Quizdex recording local. Check the [engine integration points](MULTIPLAYER_ARCHITECTURE.md#what-the-engine-already-provides) against the installed build first.
 
