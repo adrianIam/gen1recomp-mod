@@ -1,13 +1,14 @@
 # Multiplayer validation and handoff
 
-**Stage 1 feasibility passed.** The maintainer reported that the [two-device Pair test](#live-pair-test) passed without issues and Quizdex was unchanged. No repeat is needed for this build. See the [integration results](#paired-integration-results) for automated evidence and limits.
+**Stage 2 needs a [two-device room test](LAN_TEST.md).** The [automated room checks](#stage-2-room-results) passed on one machine. Stage 1 already passed the [live Pair test](#live-pair-test) and the maintainer confirmed Quizdex was unchanged.
 
 ## Where to resume
 
 - **Game** — [`main` at v0.6.0](https://github.com/adrianIam/gen1recomp-mod/commit/927792a87f1b4caa094c0badec10fee7adc23e11) is the single-player baseline. Preserve normal link battles and keep networking optional.
 - **Design** — [PR #3](https://github.com/adrianIam/gen1recomp-mod/pull/3) contains the [agreed rules](MULTIPLAYER.md), [architecture proposal](MULTIPLAYER_ARCHITECTURE.md), [roadmap](MULTIPLAYER_ROADMAP.md) and [test matrix](MULTIPLAYER_TESTING.md). Confirm [open gameplay decisions](MULTIPLAYER.md#decisions-still-open) with the maintainer before implementing the affected features.
 - **Diagnostic** — [`prototype/lan-lab` at 5034979](https://github.com/adrianIam/gen1recomp-mod/tree/5034979f387b5f8fc2982e347c8c5efaa09a43d4) adds **START → LAN LAB**. See the [test procedure](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/LAN_TEST.md) and [reproduction commands](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/DEVELOPMENT.md#lan-lab-diagnostic). Its temporary room and fixed test messages are separate from the battle engine.
-- **Paired build** — `stage1/paired-turn` at `fdd7896` adds the [two-turn test](LAN_TEST.md#play-two-turns) with disposable battle copies and local, temporary Quizdex profiles. Resume from this build for Stage 2.
+- **Paired build** — `stage1/paired-turn` at `fdd7896` adds the [two-turn test](LAN_TEST_STAGE1.md#play-two-turns) with disposable battle copies and local, temporary Quizdex profiles.
+- **Room build** — `stage2/room-timers` at `3c53770` adds numbered seats, host-confirmed timers and background membership. Use the same Stage 2 ZIP on every device. The `PQL3` protocol separates these rooms from earlier builds.
 
 ## Live Wi-Fi result
 
@@ -24,7 +25,7 @@ This covers the two-device discovery and successful join portion of **R2**. Eigh
 
 ## Live Pair test
 
-The maintainer reported that all checks in the [two-device checklist](LAN_TEST.md) passed without issues. The checklist covered focus, two graded turns through **SYNC 1/2** and **SYNC 2/2**, retries and returning to the same room. The maintainer explicitly confirmed that **testing left Quizdex unchanged**. This verifies isolation for the diagnostic. Persistent multiplayer learning progress is still to be implemented.
+The maintainer reported that all checks in the [Stage 1 checklist](LAN_TEST_STAGE1.md) passed without issues. The checklist covered focus, two graded turns through **SYNC 1/2** and **SYNC 2/2**, retries and returning to the same room. The maintainer explicitly confirmed that **testing left Quizdex unchanged**. This verifies isolation for the diagnostic. Persistent multiplayer learning progress is still to be implemented.
 
 The supplied test package was `Pokequiz-Stage1-fdd7896.zip`. Device models, operating systems, engine builds and individual turn values were not reported. The optional second pair remains verified on loopback only.
 
@@ -32,7 +33,7 @@ The supplied test package was `Pokequiz-Stage1-fdd7896.zip`. Device models, oper
 
 **R7 · Passed on the tested LAN LAB screens.** In the original prototype the tester could not reliably see which menu item was selected and had to count arrow presses from a remembered starting position. Both roles still completed the test. The [prototype screen](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/book_battlers/lan_screen.lua) uses colour changes on the Host and Join rows and the active PIN digit. The cause of the unclear focus on the devices remains unconfirmed.
 
-The new screen marks the selected action and room with an inverted row and cursor. The active PIN digit has brackets and an underline. The selected answer has an outline. Repeat [R7](MULTIPLAYER_TESTING.md#room-and-adventure) for new player lists, timer controls and confirmation screens as they become available.
+The new screen marks the selected action and room with an inverted row and cursor. The active PIN digit has brackets and an underline. The selected answer has an outline. Repeat [R7](MULTIPLAYER_TESTING.md#room-and-adventure) on the new player list, timer editor and leave confirmations.
 
 ## Automated evidence and limits
 
@@ -60,8 +61,19 @@ Tested mod `fdd7896` (includes focus fix `b8635e4`), based on `prototype/lan-lab
 
 **Engine findings.** No upstream edit was required for this limited check. The [adapter](../book_battlers/lan_battle.lua) feeds only an agreed ordinary move to each native simulation. Native action packets still lack quiz metadata. The adapter relies on internal queue state, turn signatures and a temporary instance wrapper for timeouts. A full battle needs integration for switching, forced actions, replacement, compatibility negotiation and battle completion. The lab uses fixed moves and temporary profiles, with no persistent progression. Same-socket retry cannot restore a crashed process or reconcile independent saves.
 
+## Stage 2 room results
+
+Tested `3c53770` on one Linux machine with Lua 5.3.6, LuaSocket and the same pinned Gen1Recomp fixtures. The host confirms each timer, including their own, before that player can pair. The editor starts at 10 seconds. Changes take effect on the affected player's next turn, including retries. [Reproduction commands](DEVELOPMENT.md#lan-lab-diagnostic).
+
+| Exercise | Observed result |
+| --- | --- |
+| R2, R3 and R7 subsets, [local UDP](../tests/lan_udp.lua) | Eight local participants including the host agreed on all seats and timers. Wrong PIN and ninth join were rejected. The list scrolled and wrapped with one cursor. One timer change left seven others intact. Replacing a guest cleared their timer and invalidated an open edit. Four simultaneous pair channels used synthetic state checks. |
+| [Simulated traffic and controls](../tests/lan_lab.lua) | A lost timer update recovered. Stale, conflicting and malformed rosters and conflicting turn allowances were ignored. Guest edits were unavailable. The 1–99 limits, cancellation, default focus on staying, save change, title return, session end and expiry boundaries passed. |
+| [Engine sandbox](../tests/lan_screens.lua) | Opening LAN LAB alone created no sockets. A guest joined while the host menu was closed. Both game loops ran 65 simulated seconds with the menus closed. During the first question the host raised the guest timer to 30. The original 10-second timeout stood. The SYNC summaries showed 30/10 then 30/30 on both sides. A timeout while viewing the list, rematch, cancellation and socket cleanup passed. |
+| [Paired engine](../tests/lan_paired.lua) and regression | 105 mirrored trials passed. Two concurrent engine pairs on four local sockets kept their original timers and used the new allowances on fresh questions, wrong-answer retries and timeout retries. Quizdex and the 96 experimental turns passed. The 24 unilateral tie rolls and unsafe trade and prize interruption controls still reproduced. |
+
 ## Next implementation check
 
-1. Stage 2 focuses on hosting, joining and per-player timers. The next device check should cover new room controls, wrong-PIN rejection and changing one player’s timer without affecting the other. Full capacity still requires eight players and a ninth join attempt.
-2. Apply host timer changes on the affected player’s next turn, including retries. Before implementing team or move selection, confirm the [open decisions](MULTIPLAYER.md#decisions-still-open). Keep real trades and payouts disabled pending recovery policy and disposable restart tests.
-3. Shared exploration, eight-device use, simultaneous pairs on hardware, migration, battle forfeits and durable reconnect remain unverified. The 60-second lab expiry removes a seat and awards nothing.
+1. Use the [Stage 2 checklist](LAN_TEST.md) for wrong PIN, focus, pending seats, returning from the map, live timer edits, leaving and rejoining. Compare both SYNC summaries and verify solo settings, real parties and Quizdex. Physical displays, operating system permissions and Wi-Fi have yet to be checked with this build.
+2. To complete the capacity check, use eight physical devices including the playing host, attempt a ninth join and verify that changing one timer leaves the other seven alone. Simultaneous pairs on hardware are still unverified.
+3. Shared movement is Stage 3. The room currently carries no map positions. Before implementing team or move selection, confirm the [open decisions](MULTIPLAYER.md#decisions-still-open). The 60-second lab expiry removes a seat and awards nothing. Host migration, durable reconnects and settlement remain future work. Keep real trades and payouts disabled pending recovery policy and disposable restart tests.
