@@ -45,10 +45,14 @@ return function(mod)
       choices={{"ON","on"},{"OFF","off"}}},
   }
   mod.options:define(settings)
-  local mastery=part("mastery.lua")(mod,bank)
+  local makeMastery=part("mastery.lua")
+  local mastery=makeMastery(mod,bank)
   local dexId=part("quizdex.lua")(mod,bank,mastery,view)
   local turns=part("lan_turn.lua")
-  local labId=part("lan_screen.lua")(mod,view,part("lan_lab.lua")(turns),turns,Q.random)
+  local Pair=part("lan_pair.lua")
+  local Engine=part("lan_battle.lua")(mod,turns,damage)
+  local Quiz=part("lan_quiz.lua")(mod,bank,Q,makeDeck,makeMastery,Timer,view,Pair,Engine)
+  local labId=part("lan_screen.lua")(mod,view,part("lan_lab.lua")(turns,Pair),turns,Q.random,Quiz)
   part("settings.lua")(mod,settings,view,bank,dexId,labId)
 
   -- An analytics failure must never block a move or change the grade.

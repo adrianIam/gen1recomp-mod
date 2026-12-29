@@ -259,6 +259,10 @@ function V.draw(state)
       local y=80+math.floor((i-1)/2)*24
       local selected=q.cursor==i
       box(x,y,77,22,selected and sun or q.tried[i] and faded or mint)
+      if selected and state.pair then
+        box(x+1,y+1,75,20,ink)
+        box(x+3,y+3,71,16,sun)
+      end
       line(q.tried[i] and "x" or string.char(64+i),x+3,y+5,9)
       local choice=clean(q.choices[i])
       local shown=cut(choice,58)

@@ -2,7 +2,7 @@
 local socket=require("socket")
 local random=dofile("book_battlers/questions.lua").random
 local turns=dofile("book_battlers/lan_turn.lua")
-local Lab=dofile("book_battlers/lan_lab.lua")(turns)
+local Lab=dofile("book_battlers/lan_lab.lua")(turns,dofile("book_battlers/lan_pair.lua"))
 local loops={}
 local now=0
 local function open(host,port)

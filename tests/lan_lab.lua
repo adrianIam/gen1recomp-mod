@@ -1,6 +1,7 @@
 -- Standalone, deterministic test. No OS sockets or game assets.
 local T=dofile("book_battlers/lan_turn.lua")
-local Lab=dofile("book_battlers/lan_lab.lua")(T)
+local Pair=dofile("book_battlers/lan_pair.lua")
+local Lab=dofile("book_battlers/lan_lab.lua")(T,Pair)
 local roll=dofile("book_battlers/questions.lua").random(4321)
 local reverse={host="guest",guest="host",tie="tie",none="none"}
 for _,c in ipairs(T.cases) do
@@ -29,9 +30,9 @@ function socket.udp()
     return nil,"timeout"
   end
   function u:sendto(data,ip,port)
-    assert(not self.closed)
-    local op=data:match("^PQL1 (%a+)")
-    if ip=="255.255.255.255" then assert(data=="PQL1 find") end
+    assert(not self.closed and #data<=120)
+    local op=data:match("^PQL2 (%a+)")
+    if ip=="255.255.255.255" then assert(data=="PQL2 find") end
     if drop[op] then drop[op]=nil;return 1 end
     for _,dest in ipairs(devices) do
       if not dest.closed and dest.port==port and (ip==dest.ip or ip=="255.255.255.255") then
@@ -62,13 +63,13 @@ local tag=host.room.." "..guest.attempt
 local function inject(message,ip)
   table.insert(host.udp.inbox,{message,ip or guest.udp.ip,guest.udp.port})
 end
-inject("PQL1 ack "..tag)
-inject("PQL1 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
-inject("PQL1 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
-inject("PQL1 leave "..tag,"192.168.1.77")
-inject("PQL1 leave "..host.room.." 000000")
-inject("PQL1 leave "..tag..string.rep(" ",121))
-inject("PQL1 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
+inject("PQL2 ack "..tag)
+inject("PQL2 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
+inject("PQL2 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
+inject("PQL2 leave "..tag,"192.168.1.77")
+inject("PQL2 leave "..host.room.." 000000")
+inject("PQL2 leave "..tag..string.rep(" ",121))
+inject("PQL2 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
 host:update()
 assert(host.joined==1 and host.verified==0)
 tick(100)
@@ -79,10 +80,54 @@ host:update()
 assert(host.stale==1 and host.verified==0)
 tick(5)
 assert(host.verified==1 and not guest.quiet)
+-- Loss, duplication, bogus requests, conflicting commits, mismatch and
+-- cancellation use the same socket as the room heartbeats.
+local left=host:play()
+tick(4)
+local right=guest:play()
+drop.play,drop.pair,duplicate.play,duplicate.pair=true,true,true,true
+tick(20)
+assert(left.side==1 and right.side==2 and left.id==right.id and not next(drop))
+local head="PQL2 play "..tag.." 1 "
+local function submit(body,ip) inject(head..body,ip) end
+local valid="1 1 1,right,0,100,5000 -"
+submit(valid,"192.168.1.77")
+submit("1 2 1,right,0,100,5000 -")
+submit("2 1 1,right,0,100,5000 -")
+for _,bad in ipairs({"2,right,0,100,5000","1,right,1,100,5000","1,right,0,100,30000",
+    "1,right,0,5000,5000","1,timeout,0,4999,5000","1,wrong,0,5001,5000",
+    "1,wrong,0,0000000,5000","1,other,0,0,5000","1,wrong,0,-1,5000"}) do
+  submit("1 1 "..bad.." -")
+end
+left:commit("right",6000)
+tick(10)
+assert(not left.pending and not right.pending)
+drop.play,drop.pair=true,true
+right:commit("wrong",400)
+tick(25)
+assert(left.inputs and right.inputs and not next(drop))
+submit(valid)
+left.hash,right.hash="0123456789abcdef","1123456789abcdef"
+tick(15)
+assert(left.inputs[2].grade=="wrong" and right.inputs[2].grade=="wrong")
+assert(left.error=="State mismatch" and right.error=="State mismatch")
+host:cancel();guest:cancel()
+drop.play,drop.pair=true,true
+tick(20)
+assert(not host.pair and not guest.pair and host.verified==1)
+submit("ready")
+tick(4)
+assert(not host.waiting)
+host:play();tick(5);guest:play();tick(10)
+assert(host.pair.id==2 and guest.pair.id==2)
+submit("stop")
+submit(valid)
+tick(5)
+assert(not host.pair.error and not host.pair.pending)
 now=now+61
 host:update()
 guest:update()
-assert(host.joined==0 and guest.error=="Connection lost")
+assert(host.joined==0 and guest.error=="Connection lost" and host.pair.error=="Partner left")
 host:close();guest:close()
 -- Old discovery replies expire. A normal host exit also closes a verified test.
 host,guest=open(true),open(false)
@@ -104,10 +149,10 @@ for _,gap in ipairs({59.9,60,60.1}) do
   assert(host.verified==1 and guest.mode=="pass")
   local token=host.room.." "..guest.attempt
   local sender=guest.udp
-  local oldJoin="PQL1 join "..token.." "..host.pin
+  local oldJoin="PQL2 join "..token.." "..host.pin
   now=gap
-  inject("PQL1 ack "..token)
-  table.insert(guest.udp.inbox,{"PQL1 done "..token,host.udp.ip,host.udp.port})
+  inject("PQL2 ack "..token)
+  table.insert(guest.udp.inbox,{"PQL2 done "..token,host.udp.ip,host.udp.port})
   host:update();guest:update()
   if gap<60 then
     assert(host.verified==1 and not guest.error and not guest.quiet)

@@ -1,9 +1,9 @@
 -- Disposable LAN diagnostic. The only payloads are room and test identifiers,
--- a throwaway join PIN, and fixed lab vectors. No game object or save access.
-return function(turn)
+-- a throwaway join PIN, fixed lab vectors and paired test messages. No game object or save access.
+return function(turn,Pair)
   local Lab = {port=47683}
   Lab.__index = Lab
-  local prefix = "PQL1 "
+  local prefix = "PQL2 "
   local expiry = 60
   local cases = turn.cases
   local function validId(s) return s and s:match("^%d%d%d%d%d%d$") end
@@ -75,7 +75,36 @@ return function(turn)
     self.udp,self.pin=nil,nil
   end
 
+  function Lab:play()
+    if self.pair then return end
+    if self.mode~="pass" and self.mode~="host" then return end
+    self.serial=(self.serial or 0)+1
+    self.pair=Pair.new(self.serial)
+    self.nextPlay=0
+    return self.pair
+  end
+
+  function Lab:cancel()
+    if self.pair then self.pair.stopping=true; self.nextPlay=0 end
+  end
+
+  local function tickPair(self,now)
+    local client=self.pair
+    if not client or now<self.nextPlay then return end
+    self.nextPlay=now+0.2
+    if self.mode=="host" then
+      self.seat=self.seat or {}
+      Pair.receive(self,self.seat,client:request())
+      local reply=Pair.reply(self.seat)
+      if reply then client:receive(reply) end
+    else
+      send(self,self.address,self.port,"play "..self.room.." "..self.attempt.." "..client:request())
+    end
+    if client.stopped then self.pair=nil end
+  end
+
   local function forget(self,key,peer,now)
+    Pair.detach(self,peer)
     -- Remember recent departures so a delayed join cannot reclaim a seat.
     local list=self.departed
     if #list>=32 then table.remove(list,1) end
@@ -122,6 +151,10 @@ return function(turn)
     if not p or p.tag~=tag then return end
     if op=="leave" and tail=="" then
       forget(self,key,p,now)
+    elseif op=="play" and p.verified and tail:sub(1,1)==" " then
+      Pair.receive(self,p,tail:sub(2))
+      local reply=Pair.reply(p)
+      if reply then send(self,ip,port,"pair "..tag.." "..reply) end
     elseif op=="result" then
       local c=cases[p.index]
       if not c or tail~=" "..p.index.." "..c[2].wire.." "..c[3] then return end
@@ -153,6 +186,8 @@ return function(turn)
       if tail==" pin" then self.error="Wrong PIN"
       elseif tail==" full" then self.error="Room full"
       elseif tail==" busy" then self.error="Slot still busy" end
+    elseif op=="pair" and self.mode=="pass" and self.pair and tail:sub(1,1)==" " then
+      self.pair:receive(tail:sub(2))
     elseif op=="case" and self.mode~="pass" then
       local n,wire=tail:match("^ (%d) (.+)$")
       n=tonumber(n)
@@ -227,6 +262,7 @@ return function(turn)
     else
       self.quiet=now-self.since>=4
     end
+    tickPair(self,now)
   end
   return Lab
 end

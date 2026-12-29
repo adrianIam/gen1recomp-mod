@@ -1,5 +1,5 @@
 -- Opt-in diagnostic only. The screen owns its socket for its entire lifetime.
-return function(mod,view,Lab,turn,random)
+return function(mod,view,Lab,turn,random,Quiz)
   local id="PokequizLanLab"
   local ui=view.ui
   local ink,paper={.10,.14,.24},{1,.985,.91}
@@ -7,8 +7,16 @@ return function(mod,view,Lab,turn,random)
   local total=#turn.cases
   mod.content.screens:register(id,{new=function(game)
     local s={isOpaque=true,choice=1,index=1}
-    local lab,problem
+    local lab,problem,quiz
+    local function endQuiz()
+      if quiz then
+        lab:cancel()
+        quiz:close()
+        quiz=nil
+      end
+    end
     local function stop()
+      endQuiz()
       if lab then lab:close(); lab=nil end
       s.room,s.pin=nil,nil
     end
@@ -18,10 +26,14 @@ return function(mod,view,Lab,turn,random)
       lab,problem=Lab.open(s.choice==1,{roll=roll})
       s.index=1
     end
-    local function controls()
+    local function playable()
+      return Quiz and not lab.pair and ((lab.mode=="host" and lab.verified>0)
+        or (lab.mode=="pass" and not lab.quiet))
+    end
+    local function controls(dt)
       local input=game.input
       local function hit(k) return input:wasPressed(k) end
-      if hit("b") then
+      if hit("b") and not quiz then
         if problem then problem=nil
         elseif s.room then s.room,s.pin=nil,nil
         elseif lab then stop()
@@ -42,6 +54,15 @@ return function(mod,view,Lab,turn,random)
         for i,r in ipairs(lab.rooms) do if r==focused then s.index=i end end
       end
       if lab.error then problem=lab.error; stop(); return end
+      if quiz then
+        if hit("b") and (not quiz.reader or quiz.pair.error) then endQuiz();return end
+        if quiz:update(input,dt)=="done" then endQuiz() end
+        return
+      end
+      if playable() and hit("a") then
+        quiz=Quiz.new(game.data,lab:play())
+        return
+      end
       if lab.mode~="scan" then return end
       if s.room then
         if hit("left") then s.digit=(s.digit-2)%4+1
@@ -62,8 +83,13 @@ return function(mod,view,Lab,turn,random)
       end
     end
     function s:exit() stop() end
-    function s:update()
-      if not pcall(controls) then problem="LAN unavailable"; stop() end
+    function s:update(dt)
+      local ok,err=pcall(controls,dt)
+      if not ok then
+        if mod.log then mod.log:warn("LAN LAB: %s",tostring(err)) end
+        if quiz then quiz.pair.error="Turn unavailable"
+        else problem="LAN unavailable"; stop() end
+      end
     end
     local function row(y,label,colour)
       ui.box(4,y,152,16,colour or paper)
@@ -78,9 +104,38 @@ return function(mod,view,Lab,turn,random)
       ui.line(label,21,y+1,131,selected and paper or ink)
     end
     local function line(y,label,c) ui.line(label,7,y,146,c or paper) end
+    local function drawQuiz()
+      local p=quiz.pair
+      if p.error then
+        row(35,p.error,coral)
+      elseif not p.side then
+        row(30,"Waiting for partner",mint)
+        line(58,"Both choose Pair test.")
+        line(77,"First ready: 30s")
+        line(92,"Second ready: 5s")
+      elseif quiz.clock or quiz.reader then
+        return view.draw(quiz)
+      elseif not p.pass then
+        row(25,"P"..p.side.."  "..p.mine.grade,sun)
+        line(55,p.hash and "Comparing states..." or p.inputs and "Resolving..." or "Waiting for partner")
+        if lab.quiet or (lab.stale or 0)>0 then line(81,"Signal lost in room",coral) end
+      else
+        local run=quiz.engine
+        local order=({["12"]="P1 then P2",["21"]="P2 then P1",["1"]="P1 only",["2"]="P2 only",[""]="Both timed out"})[run.order]
+        row(18,"SYNC "..p.turn.."/2   You: P"..p.side,mint)
+        line(36,order or "Check move order",sun)
+        for i,b in ipairs(run.owners) do
+          line(38+i*15,"P"..i.." "..p.inputs[i].grade.." HP"..b.mon.hp.." PP"..b.curMoves[1].pp)
+        end
+        line(84,"RNG "..run.battle.rngDraws.."  "..p.hash:sub(1,8),mint)
+        if p.advance then line(105,"Waiting for partner")
+        else option(104,p.turn==1 and "A  Next turn" or "A  Return to room",true) end
+      end
+      line(128,"B  Return to room",sun)
+    end
     local function draw()
       ui.box(0,0,160,144,ink)
-      line(2,"POKEQUIZ  /  LAN LAB",sun)
+      if not quiz or not (quiz.clock or quiz.reader) then line(2,"POKEQUIZ  /  LAN LAB",sun) end
       local footer="B  Back"
       if problem then
         row(24,problem,coral)
@@ -106,16 +161,18 @@ return function(mod,view,Lab,turn,random)
         line(82,"Test data only.")
         line(98,"No trades or rewards.")
         footer="A  Select    B  Exit"
+      elseif quiz then return drawQuiz()
       elseif lab.mode=="host" then
         row(19,"ROOM  "..lab.room,mint)
         row(37,"PIN   "..lab.pin,sun)
-        line(60,"Players   "..(1+lab.joined).." / 8")
-        line(76,"Verified  "..lab.verified.." / "..lab.joined)
+        line(54,"Players   "..(1+lab.joined).." / 8")
+        line(68,"Verified  "..lab.verified.." / "..lab.joined)
         if lab.joined==0 then line(101,"Waiting for guests...",mint)
-        elseif lab.stale>0 then line(101,"Lost signal",coral)
-        elseif lab.verified==lab.joined then row(99,"PASS  "..total.."/"..total.." turns",mint)
-        else line(101,"Testing...",sun) end
+        elseif lab.stale>0 then line(85,"Lost signal",coral)
+        elseif lab.verified==lab.joined then row(83,"PASS  "..total.."/"..total.." turns",mint)
+        else line(85,"Testing...",sun) end
         footer="B  Close room"
+        if playable() then option(103,"A  Pair test",true) end
       elseif s.room then
         row(19,"ROOM  "..s.room.id,mint)
         line(43,"Enter the host PIN")
@@ -153,8 +210,7 @@ return function(mod,view,Lab,turn,random)
         if lab.quiet then row(55,"Lost signal",coral)
         elseif lab.mode=="pass" then
           row(52,"PASS  "..total.."/"..total.." turns",mint)
-          line(80,"Check the host also")
-          line(95,"shows PASS.")
+          if playable() then option(86,"A  Pair test",true) end
         elseif lab.mode=="join" then line(59,"Joining...",sun)
         else line(59,"Checking "..lab.index.."/"..total,sun) end
         footer="B  Leave test"

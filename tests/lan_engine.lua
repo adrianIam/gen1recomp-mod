@@ -20,6 +20,10 @@ local Protocol=require("src.link.Protocol")
 local Battle=require("src.link.LinkBattle")
 local Runtime=require("src.mods.Runtime")
 Runtime.install(require("src.mods.Events").new(),require("src.mods.Hooks").new(),{})
+-- These are ordinary link instances. The installed lab hooks must defer
+-- to native order and damage, including in the original negative control.
+local LabEngine=dofile(root.."lan_battle.lua")(Runtime,turn,dofile(root.."quiz_damage.lua"))
+local idle=LabEngine.new(data,1,1,{{species="FIXMON_A",level=12,moves={{id="FIX_TACKLE",pp=17}}}})
 local function game(host,n)
   local stack=setmetatable({},{__index=Stack})
   stack:init()
@@ -101,6 +105,8 @@ for _,h in ipairs({true,false}) do
 end
 print("Control only: unilateral tie rolls with the forced solo handler",splits,"of 24")
 print("Simulated turn checks passed",count)
+idle:close()
+assert(not Runtime.wantsHook("battle.turn_order") and not Runtime.wantsHook("battle.damage"))
 
 -- Negative controls. Stop after each confirmation or write, then inspect the
 -- two last durable snapshots. The other device never has to come back online.

@@ -1,5 +1,5 @@
--- The lab compares two synthetic actions. Always use host/guest order,
--- regardless of which device is evaluating them. Never draw battle RNG here.
+-- Always use pair host (P1), then pair guest (P2), regardless of which
+-- device is evaluating the actions. Never draw battle RNG here.
 local T = {}
 local function score(a)
   if a.grade ~= "first" then return a.speed, 1 end

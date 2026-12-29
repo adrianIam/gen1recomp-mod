@@ -15,9 +15,17 @@ host's four-digit PIN with Left/Right to move and Up/Down to change a
 digit. Press A. Both screens should show PASS 8/8 turns. On the host,
 look for Players 2 / 8 and Verified 1 / 1. B leaves or closes the test.
 
-The PIN travels unencrypted. Keep it private. The test uses scripted data
-and does not access your save or Quizdex. No player battles, trades or
-prizes are available through LAN LAB. Close the game and restore your
+Look for > on the focused action and room, and [ ] underlined on the
+active digit. Choose Pair test with A on both devices. The first ready
+player gets 30 seconds and the second gets 5 seconds in this test.
+Use the arrows to choose an answer, A to commit and SELECT to read.
+B closes the reader or leaves the pair. After SYNC 1/2 both press A.
+Compare SYNC 2/2 on both screens, then press A to return to the room.
+
+The PIN, grades, timings and test messages travel unencrypted. Questions,
+answer choices and learner histories stay local. Disposable level-50
+teams use a fixed move. No personal save, Quizdex, XP, trade or prize
+changes are made by this test. Close the game and restore your
 previous book_battlers folder to return to the regular version.
 
 UPGRADING FROM PREVIOUS VERSIONS

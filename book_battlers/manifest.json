@@ -9,5 +9,5 @@
   "category": "MECHANIC",
   "experimental": true,
   "games": ["gen1"],
-  "description": "Test build. START > LAN LAB runs a Wi-Fi check. No multiplayer battles."
+  "description": "Stage 1 test build. START > LAN LAB checks Wi-Fi and two paired quiz turns with disposable teams."
 }
