@@ -1,7 +1,7 @@
 -- Standalone, deterministic test. No OS sockets or game assets.
 local T=dofile("book_battlers/lan_turn.lua")
 local Pair=dofile("book_battlers/lan_pair.lua")
-local Lab=dofile("book_battlers/lan_lab.lua")(T,Pair)
+local Lab=dofile("book_battlers/lan_lab.lua")(T,Pair,dofile("book_battlers/lan_roster.lua"))
 local roll=dofile("book_battlers/questions.lua").random(4321)
 local reverse={host="guest",guest="host",tie="tie",none="none"}
 for _,c in ipairs(T.cases) do
@@ -31,8 +31,8 @@ function socket.udp()
   end
   function u:sendto(data,ip,port)
     assert(not self.closed and #data<=120)
-    local op=data:match("^PQL2 (%a+)")
-    if ip=="255.255.255.255" then assert(data=="PQL2 find") end
+    local op=data:match("^PQL3 (%a+)")
+    if ip=="255.255.255.255" then assert(data=="PQL3 find") end
     if drop[op] then drop[op]=nil;return 1 end
     for _,dest in ipairs(devices) do
       if not dest.closed and dest.port==port and (ip==dest.ip or ip=="255.255.255.255") then
@@ -63,13 +63,13 @@ local tag=host.room.." "..guest.attempt
 local function inject(message,ip)
   table.insert(host.udp.inbox,{message,ip or guest.udp.ip,guest.udp.port})
 end
-inject("PQL2 ack "..tag)
-inject("PQL2 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
-inject("PQL2 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
-inject("PQL2 leave "..tag,"192.168.1.77")
-inject("PQL2 leave "..host.room.." 000000")
-inject("PQL2 leave "..tag..string.rep(" ",121))
-inject("PQL2 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
+inject("PQL3 ack "..tag)
+inject("PQL3 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
+inject("PQL3 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
+inject("PQL3 leave "..tag,"192.168.1.77")
+inject("PQL3 leave "..host.room.." 000000")
+inject("PQL3 leave "..tag..string.rep(" ",121))
+inject("PQL3 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
 host:update()
 assert(host.joined==1 and host.verified==0)
 tick(100)
@@ -82,18 +82,54 @@ tick(5)
 assert(host.verified==1 and not guest.quiet)
 -- Loss, duplication, bogus requests, conflicting commits, mismatch and
 -- cancellation use the same socket as the room heartbeats.
+assert(host.slot==1 and guest.slot==2)
+assert(not host:play() and not guest:play())
+inject("PQL3 play "..tag.." 1 ready")
+tick(2)
+assert(not host.waiting)
+local function rosterMessage(rev,body,slot)
+  return "PQL3 done "..tag.." "..(slot or 2).." "..rev.." "..body
+end
+local before=rosterMessage(host.revision,host.snapshot)
+assert(host:setTimer(host.seat,30) and host:setTimer(host.slots[2],5))
+drop.done=true
+tick(2)
+assert(not guest.slots[2].seconds)
+tick(15)
+assert(guest.slots[2].seconds==5 and guest.slots[1].seconds==30)
+local rev=guest.revision
+local function toGuest(body,ip)
+  table.insert(guest.udp.inbox,{body,ip or host.udp.ip,host.udp.port})
+end
+local changed=host.snapshot:gsub("R05","R20")
+toGuest(before)
+toGuest(rosterMessage(rev,changed))
+toGuest(rosterMessage(rev+1,host.snapshot:sub(4)))
+toGuest(rosterMessage(rev+1,"R30P00"..string.rep("-00",6)))
+toGuest(rosterMessage(rev+1,host.snapshot,3))
+toGuest(rosterMessage(rev+1,changed),"192.168.1.200")
+toGuest((rosterMessage(rev+1,changed):gsub(" "..guest.attempt.." "," 123456 ")))
+inject("PQL3 timer "..tag.." 2 30")
+tick(3)
+assert(guest.revision==rev and guest.slots[2].seconds==5 and host.slots[2].seconds==5)
 local left=host:play()
 tick(4)
 local right=guest:play()
 drop.play,drop.pair,duplicate.play,duplicate.pair=true,true,true,true
 tick(20)
 assert(left.side==1 and right.side==2 and left.id==right.id and not next(drop))
-local head="PQL2 play "..tag.." 1 "
+-- A stale or conflicting ask cannot rewrite a live timer on either end.
+toGuest("PQL3 pair "..tag.." 1 1 1 2 ask 30000 20000")
+host:setTimer(host.slots[2],20)
+tick(4)
+assert(guest.slots[2].seconds==20 and right.limits[2]==5000)
+local head="PQL3 play "..tag.." 1 "
 local function submit(body,ip) inject(head..body,ip) end
 local valid="1 1 1,right,0,100,5000 -"
 submit(valid,"192.168.1.77")
 submit("1 2 1,right,0,100,5000 -")
 submit("2 1 1,right,0,100,5000 -")
+submit("1 1 1,right,0,100,20000 -")
 for _,bad in ipairs({"2,right,0,100,5000","1,right,1,100,5000","1,right,0,100,30000",
     "1,right,0,5000,5000","1,timeout,0,4999,5000","1,wrong,0,5001,5000",
     "1,wrong,0,0000000,5000","1,other,0,0,5000","1,wrong,0,-1,5000"}) do
@@ -119,7 +155,7 @@ submit("ready")
 tick(4)
 assert(not host.waiting)
 host:play();tick(5);guest:play();tick(10)
-assert(host.pair.id==2 and guest.pair.id==2)
+assert(host.pair.id==2 and guest.pair.id==2 and guest.pair.limits[2]==20000)
 submit("stop")
 submit(valid)
 tick(5)
@@ -149,10 +185,10 @@ for _,gap in ipairs({59.9,60,60.1}) do
   assert(host.verified==1 and guest.mode=="pass")
   local token=host.room.." "..guest.attempt
   local sender=guest.udp
-  local oldJoin="PQL2 join "..token.." "..host.pin
+  local oldJoin="PQL3 join "..token.." "..host.pin
   now=gap
-  inject("PQL2 ack "..token)
-  table.insert(guest.udp.inbox,{"PQL2 done "..token,host.udp.ip,host.udp.port})
+  inject("PQL3 ack "..token)
+  table.insert(guest.udp.inbox,{"PQL3 done "..token.." 2 "..host.revision.." "..host.snapshot,host.udp.ip,host.udp.port})
   host:update();guest:update()
   if gap<60 then
     assert(host.verified==1 and not guest.error and not guest.quiet)
@@ -183,9 +219,13 @@ love={timer={getTime=clock},graphics={
   end
 }}
 local registered
-local mod={content={screens={register=function(_,_,obj) registered=obj end}}}
+local callbacks={}
+local function register(_,name,fn) callbacks[name]=fn end
+local mod={events={on=register},hooks={wrap=register},content={screens={register=function(_,_,obj) registered=obj end}}}
 local view=dofile("book_battlers/view.lua")
-dofile("book_battlers/lan_screen.lua")(mod,view,Lab,T,dofile("book_battlers/questions.lua").random)
+local sessions=dofile("book_battlers/lan_session.lua")(mod)
+local Lobby=dofile("book_battlers/lan_lobby.lua")
+dofile("book_battlers/lan_screen.lua")(mod,view,Lab,dofile("book_battlers/questions.lua").random,nil,Lobby,sessions)
 local function screen()
   local key,closed
   local game={input={wasPressed=function(_,k) return k==key end},
@@ -207,12 +247,12 @@ unready("b")
 assert(unready("b")=="closed")
 package.loaded.socket=socket
 local h,g=screen(),screen()
-assert(h():find(">|Host a test|Join a test",1,true))
-assert(g("down"):find("Host a test|>|Join a test",1,true))
+assert(h():find(">|Host a room|Join a room",1,true))
+assert(g("down"):find("Host a room|>|Join a room",1,true))
 g("a")
-assert(g("b"):find(">|Join a test",1,true))
+assert(g("b"):find(">|Join a room",1,true))
 local info=h("a")
-local room,pin=info:match("ROOM (%d+)|PIN (%d+)")
+local room,pin=info:match("ROOM (%d+) PIN (%d+)")
 assert(room and #pin==4,info)
 local function selectRoom()
   g("a")
@@ -228,7 +268,7 @@ local function selectRoom()
 end
 selectRoom()
 g("a");g();h()
-assert(g():find("Wrong PIN") and h():find("Players 1 / 8"))
+assert(g():find("Wrong PIN") and h():find("Players 1/8"))
 g("b")
 selectRoom()
 for d in pin:gmatch("%d") do
@@ -237,12 +277,56 @@ for d in pin:gmatch("%d") do
 end
 g("a")
 for _=1,25 do now=now+.1;g();h() end
-assert(h():find("Players 2 / 8") and h():find("Verified 1 / 1"))
-assert(g():find("PASS 8/8 turns") and h():find("PASS 8/8 turns"))
+assert(h():find("Players 2/8") and h():find("Verified 1/1"))
+assert(g():find("PASS 8/8") and h():find("PASS 8/8"))
+assert(h():find(">|Players & timers",1,true))
+assert(g():find("Host sets your timer"))
+assert(g("a"):find(">|#2 You Pending|--",1,true))
+assert(g("a"):find("Host controls timers"))
+g("b")
+assert(h("a"):find(">|#1 Host Pending|--",1,true))
+assert(h("a"):find(">|< 10 seconds >",1,true))
+assert(h("down"):find("< 1 second >"))
+assert(h("b"):find(">|#1 Host Pending|--",1,true))
+h("a")
+assert(h("a"):find(">|#1 Host Ready|10s",1,true))
+assert(h("down"):find(">|#2 Pending|--",1,true))
+h("a")
+for _=1,10 do h("up") end
+assert(h():find("< 99 seconds >"))
+assert(h("a"):find(">|#2 Ready|99s",1,true))
 h("b")
+assert(g():find("Your timer 99s"))
+assert(h("up"):find(">|Close room",1,true))
+assert(h("a"):find(">|Stay in room",1,true))
+assert(h("b"):find(">|Close room",1,true))
+h("a")
+assert(h("down"):find(">|Close room",1,true))
+h("a")
 assert(g():find("Host closed room"))
 g("b")
 assert(g("b")=="closed" and h("b")=="closed")
+-- A background session belongs only to the original game and save.
+local game={save={},stack={top=function()return {screenId="Map"} end}}
+local function frame()
+  local n=0
+  local result=callbacks["core.update"](function()n=n+1;return true end,game)
+  assert(result and n==1)
+end
+for _,why in ipairs({"title","save","exit"}) do
+  local lab=open(true)
+  sessions.hide(game,lab)
+  frame()
+  assert(lab.udp)
+  if why=="title" then
+    local previous=game.stack.top
+    game.stack.top=function() return {screenId="TitleState"} end
+    frame()
+    game.stack.top=previous
+  elseif why=="save" then game.save={};frame()
+  else callbacks["session.ending"]({game=game}) end
+  assert(not lab.udp and not sessions.resume(game))
+end
 for _,d in ipairs(devices) do assert(d.closed) end
 package.loaded.socket,love=oldSocket,oldLove
 print("LAN screens passed: unavailable UDP, discovery, wrong PIN, correct PIN, two PASS screens and exit")

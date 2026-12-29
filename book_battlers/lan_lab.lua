@@ -1,9 +1,9 @@
 -- Disposable LAN diagnostic. The only payloads are room and test identifiers,
--- a throwaway join PIN, fixed lab vectors and paired test messages. No game object or save access.
-return function(turn,Pair)
-  local Lab = {port=47683}
+-- a throwaway PIN, numbered seats, timers and test messages. No save access.
+return function(turn,Pair,Roster)
+  local Lab = {port=47683,checks=#turn.cases,roster=Roster,setTimer=Roster.assign}
   Lab.__index = Lab
-  local prefix = "PQL2 "
+  local prefix = "PQL3 "
   local expiry = 60
   local cases = turn.cases
   local function validId(s) return s and s:match("^%d%d%d%d%d%d$") end
@@ -48,6 +48,7 @@ return function(turn,Pair)
       mode=host and "host" or "scan",rooms={},peers={},departed={},nextSend=now,
       since=now,joined=0,verified=0},Lab)
     if host then
+      Roster.host(self)
       self.room=tostring(self.roll(900000)+99999)
       self.pin=tostring(self.roll(9000)+999)
     end
@@ -75,9 +76,14 @@ return function(turn,Pair)
     self.udp,self.pin=nil,nil
   end
 
+  function Lab:canPlay()
+    if not self.udp or self.pair or self.error or self.quiet or not self.slot then return false end
+    if not self.slots[self.slot].seconds then return false end
+    return self.mode=="pass" or (self.mode=="host" and self.verified>0)
+  end
+
   function Lab:play()
-    if self.pair then return end
-    if self.mode~="pass" and self.mode~="host" then return end
+    if not self:canPlay() then return end
     self.serial=(self.serial or 0)+1
     self.pair=Pair.new(self.serial)
     self.nextPlay=0
@@ -93,7 +99,6 @@ return function(turn,Pair)
     if not client or now<self.nextPlay then return end
     self.nextPlay=now+0.2
     if self.mode=="host" then
-      self.seat=self.seat or {}
       Pair.receive(self,self.seat,client:request())
       local reply=Pair.reply(self.seat)
       if reply then client:receive(reply) end
@@ -105,6 +110,7 @@ return function(turn,Pair)
 
   local function forget(self,key,peer,now)
     Pair.detach(self,peer)
+    self.slots[peer.slot]=nil
     -- Remember recent departures so a delayed join cannot reclaim a seat.
     local list=self.departed
     if #list>=32 then table.remove(list,1) end
@@ -137,11 +143,11 @@ return function(turn,Pair)
         for _,old in ipairs(self.departed) do
           if key==old.key and tag==old.tag and now<old.untilTime then return end
         end
-        if self.joined>=7 then
+        p={ip=ip,port=port,tag=tag,index=1,nextSend=0,last=now}
+        if not Roster.add(self,p) then
           send(self,ip,port,"reject "..tag.." full")
           return
         end
-        p={ip=ip,port=port,tag=tag,index=1,nextSend=0,last=now}
         self.peers[key]=p
         self.joined=self.joined+1
       end
@@ -198,7 +204,7 @@ return function(turn,Pair)
       self.pin=nil
       self.mode,self.index,self.since="testing",n,now
       send(self,ip,port,"result "..tag.." "..n.." "..c[2].wire.." "..result)
-    elseif op=="done" and tail=="" and self.index==#cases then
+    elseif op=="done" and self.index==#cases and Roster.accept(self,tail) then
       self.mode,self.since="pass",now
       send(self,ip,port,"ack "..tag)
     end
@@ -212,12 +218,16 @@ return function(turn,Pair)
       else
         if now-p.last>=4 then self.stale=self.stale+1
         elseif p.verified then self.verified=self.verified+1 end
-        if now>=p.nextSend then
-          local c=cases[p.index]
-          local message=c and "case "..p.tag.." "..p.index.." "..c[1].wire or "done "..p.tag
-          send(self,p.ip,p.port,message)
-          p.nextSend=now+(p.verified and 1 or 0.4)
-        end
+      end
+    end
+    local roster=Roster.snapshot(self,now)
+    for _,p in pairs(self.peers) do
+      if now>=p.nextSend then
+        local c=cases[p.index]
+        local message=c and "case "..p.tag.." "..p.index.." "..c[1].wire
+          or "done "..p.tag.." "..p.slot.." "..roster
+        send(self,p.ip,p.port,message)
+        p.nextSend=now+(p.verified and 1 or 0.4)
       end
     end
   end

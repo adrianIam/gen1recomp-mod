@@ -5,28 +5,41 @@ and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
 with your own supported Red, Blue or Yellow game already imported. No game,
 ROM, sprites, music, saved progress or network services are included.
 
-LAN LAB TEST BUILD
+LAN LAB   |   STAGE 2 ROOM TEST
 
-Use two devices on the same trusted private Wi-Fi with this test build.
-It requests network permission. Back up the mod and saves before testing.
-On the map, open START > LAN LAB. Choose Host a test on one device and
-Join a test on the other. Match the ROOM number and press A. Enter the
-host's four-digit PIN with Left/Right to move and Up/Down to change a
-digit. Press A. Both screens should show PASS 8/8 turns. On the host,
-look for Players 2 / 8 and Verified 1 / 1. B leaves or closes the test.
+Use the same test build on devices on the same trusted private Wi-Fi.
+Back up your mod and saves and use spare profiles. Enable local network
+access for the game. Open START > LAN LAB. Choose Host a room on one
+device and Join a room on the others. Match the ROOM number and press A.
+Use Left/Right to move between PIN digits and Up/Down to change the digit
+in brackets. Press A. PASS 8/8 means the connection checks passed.
 
-Look for > on the focused action and room, and [ ] underlined on the
-active digit. Choose Pair test with A on both devices. The first ready
-player gets 30 seconds and the second gets 5 seconds in this test.
-Use the arrows to choose an answer, A to commit and SELECT to read.
-B closes the reader or leaves the pair. After SYNC 1/2 both press A.
-Compare SYNC 2/2 on both screens, then press A to return to the room.
+Look for > on the selected action or player. Each player has a number.
+The host is #1. On the host, open Players & timers. Choose a player and
+press A. Each new timer starts at 10 seconds. Use Left/Right to change
+by 1 or Up/Down by 10, from 1 to 99 seconds. A confirms and B cancels.
+Confirm everyone including yourself before their first Pair test. Guests
+can read the list. A new arrival needs confirmation even on a reused seat.
+Room timers stay separate from solo settings.
 
-The PIN, grades, timings and test messages travel unencrypted. Questions,
-answer choices and learner histories stay local. Disposable level-50
-teams use a fixed move. No personal save, Quizdex, XP, trade or prize
-changes are made by this test. Close the game and restore your
-previous book_battlers folder to return to the regular version.
+B on the main room screen keeps you connected. Return to your own map
+and reopen START > LAN LAB to see the room. Other players do not appear
+on the map yet. Choose Leave room or Close room and confirm to disconnect.
+Closing the host room ends this test for everyone.
+
+Choose Pair test on two devices. The first ready player is P1. Use the
+arrows to choose an answer, A to commit and SELECT to read. START opens
+the player list. The clock keeps running. Host changes apply on the next
+turn, including a retry. B closes the current panel or cancels the pair
+from the question. Compare both SYNC summaries, including the timers used
+that turn. Press A on both devices to advance or return to the room.
+
+The PIN, seat numbers, timers, grades, timings and test messages travel
+unencrypted. Questions, answer choices and learner histories stay local.
+The two-turn test uses disposable level-50 teams with a fixed move.
+It awards no XP or prizes and does not change your real team or Quizdex.
+Normal solo play still counts. To restore the previous version, close the
+game and replace this book_battlers folder with your backup.
 
 UPGRADING FROM PREVIOUS VERSIONS
 

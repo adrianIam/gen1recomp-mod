@@ -1,13 +1,19 @@
--- Opt-in diagnostic only. The screen owns its socket for its entire lifetime.
-return function(mod,view,Lab,turn,random,Quiz)
+-- Opt-in room, with background service only after the user returns to play.
+return function(mod,view,Lab,random,Quiz,Lobby,sessions)
   local id="PokequizLanLab"
   local ui=view.ui
   local ink,paper={.10,.14,.24},{1,.985,.91}
   local mint,sun,coral={.74,.94,.82},{1,.83,.37},{1,.55,.48}
-  local total=#turn.cases
+  local idle={wasPressed=function() return false end}
+  local total=Lab.checks
   mod.content.screens:register(id,{new=function(game)
     local s={isOpaque=true,choice=1,index=1}
-    local lab,problem,quiz
+    local lab,problem=sessions.resume(game)
+    local lobby,quiz
+    if lab then
+      lobby=Lobby.new(lab)
+      s.choice=lobby.host and 1 or 2
+    end
     local function endQuiz()
       if quiz then
         lab:cancel()
@@ -18,22 +24,19 @@ return function(mod,view,Lab,turn,random,Quiz)
     local function stop()
       endQuiz()
       if lab then lab:close(); lab=nil end
-      s.room,s.pin=nil,nil
+      s.room,s.pin,lobby=nil,nil,nil
     end
     local function start()
       -- A separate generator keeps this throwaway code out of battle and deck RNG.
       local roll=random(math.floor(love.timer.getTime()*1000000)+os.time())
       lab,problem=Lab.open(s.choice==1,{roll=roll})
       s.index=1
-    end
-    local function playable()
-      return Quiz and not lab.pair and ((lab.mode=="host" and lab.verified>0)
-        or (lab.mode=="pass" and not lab.quiet))
+      if lab and lab.mode=="host" then lobby=Lobby.new(lab) end
     end
     local function controls(dt)
       local input=game.input
       local function hit(k) return input:wasPressed(k) end
-      if hit("b") and not quiz then
+      if hit("b") and not lobby then
         if problem then problem=nil
         elseif s.room then s.room,s.pin=nil,nil
         elseif lab then stop()
@@ -54,13 +57,35 @@ return function(mod,view,Lab,turn,random,Quiz)
         for i,r in ipairs(lab.rooms) do if r==focused then s.index=i end end
       end
       if lab.error then problem=lab.error; stop(); return end
+      if not lobby and lab.mode=="pass" then lobby=Lobby.new(lab) end
       if quiz then
-        if hit("b") and (not quiz.reader or quiz.pair.error) then endQuiz();return end
-        if quiz:update(input,dt)=="done" then endQuiz() end
+        local pair=quiz.pair
+        -- START never pauses a running countdown. The overlay consumes
+        -- navigation keys so editing a timer cannot answer a question.
+        if lobby.page and (pair.error or (pair.side and quiz.turn~=pair.turn)) then
+          -- Ignore the last editor key when a new question takes focus.
+          lobby.page,lobby.peer,lobby.notice=nil,nil,nil
+          quiz:update(idle,dt)
+        elseif lobby.page then
+          quiz:update(idle,dt)
+          lobby:controls(hit)
+        elseif hit("start") and not pair.error and (not pair.side or quiz.turn==pair.turn) then
+          quiz:update(idle,dt)
+          lobby:players()
+        elseif hit("b") and (not quiz.reader or pair.error) then endQuiz()
+        elseif quiz:update(input,dt)=="done" then endQuiz() end
         return
       end
-      if playable() and hit("a") then
-        quiz=Quiz.new(game.data,lab:play())
+      if lobby then
+        local action=lobby:controls(hit)
+        if action=="close" then stop()
+        elseif action=="hide" then
+          sessions.hide(game,lab)
+          lab,lobby=nil,nil
+          game.stack:pop()
+        elseif action=="play" then
+          quiz=Quiz.new(game.data,assert(lab:play()))
+        end
         return
       end
       if lab.mode~="scan" then return end
@@ -95,15 +120,17 @@ return function(mod,view,Lab,turn,random,Quiz)
       ui.box(4,y,152,16,colour or paper)
       ui.line(label,9,y+1,143,ink)
     end
-    local function option(y,label,selected)
+    local function option(y,label,selected,value)
       ui.box(4,y,152,16,selected and sun or paper)
       if selected then
         ui.box(6,y+2,148,12,ink)
         ui.line(">",9,y+1,10,sun)
       end
-      ui.line(label,21,y+1,131,selected and paper or ink)
+      ui.line(label,21,y+1,value and 102 or 131,selected and paper or ink)
+      if value then ui.line(value,126,y+1,26,selected and sun or ink) end
     end
     local function line(y,label,c) ui.line(label,7,y,146,c or paper) end
+    local panel={row=row,option=option,line=line,mint=mint,sun=sun,coral=coral}
     local function drawQuiz()
       local p=quiz.pair
       if p.error then
@@ -111,8 +138,8 @@ return function(mod,view,Lab,turn,random,Quiz)
       elseif not p.side then
         row(30,"Waiting for partner",mint)
         line(58,"Both choose Pair test.")
-        line(77,"First ready: 30s")
-        line(92,"Second ready: 5s")
+        line(77,"You #"..lab.slot.."  "..lab.slots[lab.slot].seconds.."s")
+        line(92,"B cancels pairing.")
       elseif quiz.clock or quiz.reader then
         return view.draw(quiz)
       elseif not p.pass then
@@ -123,18 +150,20 @@ return function(mod,view,Lab,turn,random,Quiz)
         local run=quiz.engine
         local order=({["12"]="P1 then P2",["21"]="P2 then P1",["1"]="P1 only",["2"]="P2 only",[""]="Both timed out"})[run.order]
         row(18,"SYNC "..p.turn.."/2   You: P"..p.side,mint)
-        line(36,order or "Check move order",sun)
+        line(34,order or "Check move order",sun)
         for i,b in ipairs(run.owners) do
-          line(38+i*15,"P"..i.." "..p.inputs[i].grade.." HP"..b.mon.hp.." PP"..b.curMoves[1].pp)
+          line(34+i*13,"P"..i.." "..p.inputs[i].grade.." HP"..b.mon.hp.." PP"..b.curMoves[1].pp)
         end
-        line(84,"RNG "..run.battle.rngDraws.."  "..p.hash:sub(1,8),mint)
+        line(73,string.format("Timers P1 %ds P2 %ds",p.limits[1]/1000,p.limits[2]/1000))
+        line(86,"RNG "..run.battle.rngDraws.."  "..p.hash:sub(1,8),mint)
         if p.advance then line(105,"Waiting for partner")
         else option(104,p.turn==1 and "A  Next turn" or "A  Return to room",true) end
       end
-      line(128,"B  Return to room",sun)
+      line(128,p.error and "B Return to room" or "START Timers  B Room",sun)
     end
     local function draw()
       ui.box(0,0,160,144,ink)
+      if lobby and (not quiz or lobby.page) then return lobby:draw(panel,quiz) end
       if not quiz or not (quiz.clock or quiz.reader) then line(2,"POKEQUIZ  /  LAN LAB",sun) end
       local footer="B  Back"
       if problem then
@@ -155,24 +184,13 @@ return function(mod,view,Lab,turn,random,Quiz)
           line(69,"network permission.")
         end
       elseif not lab then
-        option(22,"Host a test",s.choice==1)
-        option(41,"Join a test",s.choice==2)
+        option(22,"Host a room",s.choice==1)
+        option(41,"Join a room",s.choice==2)
         line(66,"Trusted Wi-Fi only.",mint)
         line(82,"Test data only.")
         line(98,"No trades or rewards.")
         footer="A  Select    B  Exit"
       elseif quiz then return drawQuiz()
-      elseif lab.mode=="host" then
-        row(19,"ROOM  "..lab.room,mint)
-        row(37,"PIN   "..lab.pin,sun)
-        line(54,"Players   "..(1+lab.joined).." / 8")
-        line(68,"Verified  "..lab.verified.." / "..lab.joined)
-        if lab.joined==0 then line(101,"Waiting for guests...",mint)
-        elseif lab.stale>0 then line(85,"Lost signal",coral)
-        elseif lab.verified==lab.joined then row(83,"PASS  "..total.."/"..total.." turns",mint)
-        else line(85,"Testing...",sun) end
-        footer="B  Close room"
-        if playable() then option(103,"A  Pair test",true) end
       elseif s.room then
         row(19,"ROOM  "..s.room.id,mint)
         line(43,"Enter the host PIN")
@@ -193,8 +211,8 @@ return function(mod,view,Lab,turn,random,Quiz)
       elseif lab.mode=="scan" then
         if #lab.rooms==0 then
           row(24,"Searching Wi-Fi...",mint)
-          line(55,"Keep the host on")
-          line(70,"its LAN LAB screen.")
+          line(55,"Keep both games open")
+          line(70,"on the same Wi-Fi.")
           if lab.sendError then line(100,"Broadcast failed",coral)
           elseif lab.clock()-lab.since>8 then line(100,"No rooms found",sun) end
         else
@@ -208,12 +226,9 @@ return function(mod,view,Lab,turn,random,Quiz)
       else
         row(20,"ROOM  "..lab.room,mint)
         if lab.quiet then row(55,"Lost signal",coral)
-        elseif lab.mode=="pass" then
-          row(52,"PASS  "..total.."/"..total.." turns",mint)
-          if playable() then option(86,"A  Pair test",true) end
         elseif lab.mode=="join" then line(59,"Joining...",sun)
         else line(59,"Checking "..lab.index.."/"..total,sun) end
-        footer="B  Leave test"
+        footer="B  Cancel"
       end
       line(128,footer,sun)
     end

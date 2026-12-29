@@ -1,62 +1,51 @@
-# Pokequiz Wi-Fi test
+# Stage 2 Wi-Fi test · rooms and timers
 
-**Passed · R7 and paired turns.** The maintainer reported no issues with the two-device checklist and confirmed that Quizdex was unchanged. No repeat is needed on the tested Stage 1 build. The steps below are retained for regression testing.
+**Next check on two devices** · Allow about five minutes. Stage 1 already passed on hardware. This build adds numbered players, host-confirmed timers and a room that stays connected while you return to your game.
 
-## Result reported 29 December 2026
+## Set up
 
-**Passed on two devices without internet access.** On [build 5034979](https://github.com/adrianIam/gen1recomp-mod/commit/5034979f387b5f8fc2982e347c8c5efaa09a43d4), each device displayed **PASS 8/8 turns** as host and again as guest. The room appeared automatically, rejoining worked and the tester reported no errors. The original two-device connectivity check is complete.
+1. Use the same Gen1Recomp build and **the same Stage 2 ZIP** on both devices. Earlier LAN LAB builds cannot see these rooms. Use your own imported game, spare profiles and trusted private Wi-Fi. Internet access is unnecessary.
+2. Close both games. Back up saves and move the old `book_battlers` folders outside `mods`, including any custom questions. Copy just the ZIP's `book_battlers` folder into each `mods` folder. Check for `mods/book_battlers/lan_roster.lua` and `manifest.json`. Enable one copy of Pokequiz and disable unrelated mods. Allow local network access on the private network if prompted.
+3. Before hosting or joining, check ordinary solo controls and **START → QUIZ**. Note solo timer settings, Quizdex totals and the real party. Avoid solo quizzes and Practice until you have compared those totals after the test. Solo play still records progress.
 
-**Menu focus passed on the paired build.** This build adds a cursor and inverted focus to actions and rooms, brackets and an underline to the PIN digit, and an outline to the selected quiz answer. See the [full results and implementation handoff](MULTIPLAYER_VALIDATION.md#live-pair-test) for R7 and remaining multiplayer tests.
+The room opens a socket only after Host or Join. The temporary PIN, room and seat identifiers, timers, test grades, elapsed times and state checks travel in plaintext. Use the generated PIN only here. Trainer names, saves, questions, answer choices and Quizdex histories stay local. Keep the firewall enabled. No port forwarding is needed.
 
-## Before you start
+## Join and confirm both timers
 
-1. Use two devices on the same trusted, private Wi-Fi. Both need a working Gen1Recomp installation with your own imported game. Use the same Gen1Recomp build and disable unrelated mods on both. Automated tests used `be8cad3` with fixtures. Record your actual engine versions.
-2. Close the game on both devices. Back up your saves, then move any existing `book_battlers` folder outside `mods`. Keep your customised question files with that backup.
-3. Extract the same test ZIP on both devices. Copy only its `book_battlers` folder into `mods`. Check for `mods/book_battlers/lan_pair.lua` and `mods/book_battlers/manifest.json`. There should be just one copy of the mod.
-4. Enable **Pokequiz** under **MODS**. This build requests network permission. If prompted by your operating system, allow local access on the trusted private network only. Use a test profile and reach the map. Scroll down in **START** to **LAN LAB**.
+1. On device A select **START → LAN LAB → Host a room**. On B select **Join a room**. Match the six-digit ROOM number and press **A**. Check the **>** cursor and the brackets and underline on the active PIN digit.
+2. On B submit **0000**. Expect **Wrong PIN** and just one player on A. Press **B** to dismiss, choose Join again and enter the host's four-digit PIN. Left/Right moves between digits and Up/Down changes the digit. Press **A**.
+3. Both should show the same room, **Players 2/8** and **PASS 8/8**. The host should see **Verified 1/1**. PASS counts automatic connection checks. The host is **#1** and the guest is **#2**. Both timers should show **Pending** and **--** in **Players & timers**. Guests can only view them. Check that **Timer required** prevents starting a pair.
+4. On A open **Players & timers**, select **#1** and press **A**. Verify the editor starts at **10 seconds**. Press **Up twice** for **30**, then **A** to confirm. Select **#2**, open the editor and confirm the initial **10** with **A**. Left/Right changes by one second, Up/Down by ten, within 1–99. **B** cancels an edit. Check both lists agree and that focus stays visible after each return.
+5. Back out of the list. **B on the room screen keeps you connected.** Close the START menu and move around on each device for a minute. Keep both games running. Reopen **START → LAN LAB**. Expect the same room, seats and timers. Each player still has their own map. Shared movement is a later stage.
 
-The lab opens its socket when you choose Host or Join. The four-digit PIN travels unencrypted to the selected host. Use the generated PIN only for this test. The lab sends room and pair identifiers, test actions, grades, retry flags, timing and state checks in plaintext. The room host relays the pair messages. Names, actual parties, saves, questions, answer choices and Quizdex histories stay local. Leave your firewall enabled. No internet server or port forwarding is needed.
+## Change a timer during play
 
-## Check focus and join
+The pair uses temporary level-50 teams, one fixed move and a disposable Quizdex per device. P1 and P2 follow ready order. They can differ from seat numbers.
 
-Before opening LAN LAB, pick a familiar topic in **START → QUIZ** on each device. Different topics work. Note your Quizdex counters. Use disposable playthroughs.
+1. Have **A** choose **Pair test** first. Once it says **Waiting for partner**, have **B** choose **Pair test**. A should be P1 with **30s** and B should be P2 with **10s**.
+2. While the guest lets the first question expire, the host presses **START**, selects **#2** and presses **A**, **Up**, **Up**, **A** to change 10 to **30**. Press **B** to close the list. Both clocks keep running. Have the host submit an answer before their 30 seconds expire. **B** closes any hint. The guest should still time out at **10 seconds**. If editing took too long, repeat with another pair.
+3. Compare **SYNC 1/2**. Expect **P1 only**, **P2 timeout** with **17 PP**, and **Timers P1 30s P2 10s**. HP, PP, order, RNG count and the check value should agree on both devices.
+4. Press **A** on both. The guest should see the **same question** marked **Retry**, now with **30 seconds**. The host still gets 30 seconds. Answer on both, close any hints and compare **SYNC 2/2**. Expect **Timers P1 30s P2 30s**. A correct retry shows **retry**. Press **A** to return to the same room.
 
-On **both** devices, identify the selected action before pressing A. Move between Host and Join, open Join and press B. Check that the cursor returns to Join. On the guest, check the room number, enter the PIN screen and move through all four digits. Press B once and verify the same room is focused. Reopen the PIN screen. Report any place you need to count presses or rely on colour alone.
+## Leave and check isolation
 
-1. **Device A** — Select **Host a test** and press **A**. Leave the room screen open. It shows a six-digit ROOM number and a separate four-digit PIN.
-2. **Device B** — Select **Join a test** and press **A**. Wait up to ten seconds. If several rooms appear, use Up or Down to match Device A's ROOM number. Press **A**.
-3. **Device B** — Use Left or Right to select a digit and Up or Down to change it. Enter the host PIN and press **A**. Keep both games active. The eight checks run automatically.
-4. Check the two displays against the table. Wait a few seconds for the final confirmation.
+On B select **Leave room**. Verify the cursor starts on **Stay in room**. Cancel with **B**, then reopen, select **Leave room** and confirm. Wait for A to show **Players 1/8**. Rejoin once. The guest needs fresh confirmation starting at **10 seconds**. The host should still have **30**.
 
-| Screen | Expected result after each join |
+On A select **Close room** and confirm. B should see **Host closed room**. Dismiss with **B**, exit LAN LAB and compare both solo settings, parties and Quizdex totals with the starting values. Close both games to restore the backed-up mod folders.
+
+**Please report** whether the two timer lines matched, whether either device lost the room, and whether any cursor was unclear. Include device and engine versions and any error text. Omit the PIN and personal files.
+
+## Further hardware coverage
+
+- When eight devices are available, fill all seats including the host. Expect **Players 8/8** and **Verified 7/7** on the host. Attempt a ninth join with the correct PIN and expect **Room full**. Change only one confirmed timer and check the other seven stay unchanged on all lists.
+- For extra coverage swap hosts, decrease a running allowance and check that the shorter value starts on the next question. Try a correct first answer and a wrong answer followed by a retry.
+
+## Troubleshooting
+
+| Symptom | Check |
 | --- | --- |
-| Host | **Players 2 / 8**, **Verified 1 / 1** and **PASS 8/8 turns** |
-| Guest | Same ROOM number and **PASS 8/8 turns** |
-
-## Play two turns
-
-**PASS 8/8** covers the scripted connection check only. Keep both games active. The new test runs the engine on two disposable level-50 teams with a fixed move and a fresh, temporary Quizdex on each device. The screen shows quiz cards and turn summaries. There are no battle animations.
-
-1. On the first device press **A** on **Pair test**. Wait for **Waiting for partner**. On the second, press **A** on **Pair test**. The first ready is P1 (30 seconds) and the second is P2 (5 seconds). These are fixed test settings.
-2. On turn 1, let **P2 time out**. Have **P1 choose a wrong answer** before time runs out. Confirm the hint appears. Press A through its pages or B to close it. SELECT opens the full question and highlighted choice while the timer runs.
-3. Compare **SYNC 1/2**. Both screens should show **P1 only**, P1 wrong with **16 PP**, and P2 timeout with **17 PP**. The HP, random draw count and eight-character check value should agree by P1/P2. Each screen identifies its own player.
-4. Press **A** on **Next turn** on both. Check that each sees their previous question, with P1's wrong choice crossed out. Answer correctly on both devices if possible. A correct retry should show **retry**. Compare order, HP, PP and the check value again on **SYNC 2/2**. A correct answer can still miss.
-5. Both press **A** to return. Check the same room and **Verified 1 / 1**. Confirm that **Pair test** becomes visibly selected again. Try starting another pair, then press **B** outside the reader on one device. The partner should see **Partner left** and return with B. Exit the lab and confirm Quizdex counters and your actual party stayed unchanged.
-
-Report both SYNC screens, device models, OS and engine builds, and any unclear focus on entry, navigation or return. Omit the PIN, personal data and game files. A second pair is optional if four devices are available. Start them after the first pair has questions, then keep them active while the first pair returns to the room.
-
-## If something goes wrong
-
-| Observation | What to check |
-| --- | --- |
-| No LAN LAB entry | Scroll to the bottom of START. Check the extracted folder and that the launcher enabled this test build. |
-| No LuaSocket, No UDP support or LAN unavailable | Record the exact text and game build. Stop here. |
-| Searching Wi-Fi, No rooms found or Broadcast failed | Keep both games active on the same private network. Guest networks can isolate devices. The host listens on IPv4 UDP port 47683. Try swapping the host and guest once. |
-| Wrong PIN | Press B, select Join again and enter the four-digit PIN instead of the ROOM number. |
-| Turn unavailable or State mismatch | Record the last matching turn and any visible error. Press B to return. Check that both installations use the same engine and lab build. |
-| Host port busy | Close any other test room on the same device and try again. |
-| Lost signal or different results | Keep both screens open briefly. Note which side changed first and how long it took. |
-
-## Finish
-
-Press **B** on each device to leave the room, then **B** again to exit LAN LAB. If the host closes first, dismiss the guest's message with **B**. Close both games and restore your previous `book_battlers` folders to return to the regular build.
+| No LAN LAB or no Players & timers | Scroll down in START and check the Stage 2 folder and launcher selection. |
+| No rooms found | Check matching builds and private Wi-Fi with peer access. Keep the host game running. Discovery uses IPv4 UDP port 47683. Guest networks can isolate devices. |
+| Host port busy | Close any other room on that device. |
+| Lost signal or Slot still busy | Keep both games running. An unresponsive seat expires after 60 seconds. This test has no host migration or crash recovery. |
+| No LuaSocket, No UDP support, State mismatch or Turn unavailable | Record the exact message and last matching turn. Return with B. Check both game builds before retrying. |

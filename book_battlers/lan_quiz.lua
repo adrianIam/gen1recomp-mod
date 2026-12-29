@@ -10,7 +10,7 @@ return function(mod,bank,Q,makeDeck,makeMastery,Timer,view,Pair,Engine)
     local memory={log=mod.log,storage={read=function() return nil,"not_found" end,
                                       write=function() return true end}}
     return setmetatable({pair=pair,topic=name,profile={save={}},mastery=makeMastery(memory,bank),
-      deck=makeDeck(Q,bank,roll),data=data,footer="A Pick SELECT Read B Exit"},Quiz)
+      deck=makeDeck(Q,bank,roll),data=data,footer="SELECT Read START Timers"},Quiz)
   end
   function Quiz:close()
     if self.engine then self.engine:close() end
@@ -25,14 +25,14 @@ return function(mod,bank,Q,makeDeck,makeMastery,Timer,view,Pair,Engine)
         mod.options:get("spaced")~="off",mod.options:get("adaptive")~="off")
     end
     self.title="P"..p.side.." Turn "..p.turn..(self.card.recorded and " Retry" or "")
-    local seconds=Pair.limits[p.side]/1000
+    local seconds=p.limits[p.side]/1000
     self.clock={total=seconds,left=seconds}
     Timer.resume(self.clock)
   end
 
   function Quiz:submit(result)
     local clock,q=self.clock,self.card
-    local limit=Pair.limits[self.pair.side]
+    local limit=self.pair.limits[self.pair.side]
     local used=result=="timeout" and limit or math.min(limit-1,math.floor((clock.total-clock.left)*1000))
     self.pair:commit(result,math.max(0,used))
     self.clock,self.reader=nil,nil

@@ -52,7 +52,7 @@ local function same(a,b,n)
 end
 
 local function trial(seed,left,right,expected,tie,prepare,immune)
-  local room,p,q={},{},{}
+  local room,p,q={},{seconds=30},{seconds=5}
   local x,y=Pair.new(1),Pair.new(1)
   local function deliver(client,peer)
     local msg=client:request()
@@ -150,7 +150,7 @@ print("105 paired link trials passed: grades, order, exact ties, timeout, mirror
 -- The same channel with four actual loopback sockets and the screen's
 -- local quiz controller. Only the test clock and player keys are scripted.
 local socket=require("socket")
-local Lab=part("lan_lab")(T,Pair)
+local Lab=part("lan_lab")(T,Pair,part("lan_roster"))
 local Q=part("questions")
 local bank=Q.read([[Topic,Question,A,B,C,D,Correct,Hint,QuestionID,Difficulty
 One,Private prompt?,x,y,z,w,B,Private hint,Q1,1
@@ -185,6 +185,15 @@ for i=2,4 do
   g:join(g.rooms[1],host.pin)
 end
 untilTrue(function() return host.verified==3 end)
+for i,lab in ipairs(labs) do
+  assert(host:setTimer(host.slots[lab.slot],i%2==1 and 30 or 5))
+end
+untilTrue(function()
+  for _,lab in ipairs(labs) do
+    if lab.revision~=host.revision then return false end
+  end
+  return true
+end)
 local function press(q,key)
   return q:update({wasPressed=function(_,k) return k==key end},0)
 end
@@ -227,6 +236,13 @@ local a,b=startPair(1)
 local c,d=startPair(3)
 assert(a.pair.id~=c.pair.id)
 local bc,cc=b.card,c.card
+-- One increase and one decrease per match, before anyone commits.
+for i,seconds in ipairs({10,30,1,99}) do
+  assert(host:setTimer(host.slots[labs[i].slot],seconds))
+end
+assert(a.clock.total==30 and b.clock.total==5 and c.clock.total==30 and d.clock.total==5)
+assert(a.pair.limits[2]==5000 and b.pair.limits[1]==30000)
+assert(c.pair.limits[2]==5000 and d.pair.limits[1]==30000)
 a.card.cursor=a.card.correct
 press(a,"a")
 c.card.cursor=c.card.correct%4+1
@@ -248,9 +264,10 @@ local old=b.pair:request()
 check(a,b,1)
 assert(a.engine.order=="1" and a.engine.owners[2].curMoves[1].pp==17)
 nextTurn(a,b)
-assert(b.card==bc)
+assert(b.card==bc and a.clock.total==10 and b.clock.total==30)
+assert(a.pair.limits[2]==30000 and b.pair.limits[1]==10000)
 for _=1,5 do
-  labs[2].udp:sendto("PQL2 play "..host.room.." "..labs[2].attempt.." "..old,"127.0.0.1",tonumber(port))
+  labs[2].udp:sendto("PQL3 play "..host.room.." "..labs[2].attempt.." "..old,"127.0.0.1",tonumber(port))
 end
 a.card.cursor=a.card.correct
 b.card.cursor=b.card.correct
@@ -267,6 +284,8 @@ check(c,d,1)
 assert(c.engine.order=="21")
 nextTurn(c,d)
 assert(c.card==cc and c.card.tried[c.card.cursor])
+assert(c.clock.total==1 and d.clock.total==99)
+assert(c.pair.limits[2]==99000 and d.pair.limits[1]==1000)
 c.card.cursor=c.card.correct
 d.card.cursor=d.card.correct
 press(c,"a");press(d,"a")
@@ -279,6 +298,7 @@ assert(d.mastery.report(d.profile).all.answers==2)
 leave(3);leave(4)
 local e,f=startPair(1)
 assert(e.pair.id~=a.pair.id and host.verified==3)
+assert(e.clock.total==10 and f.clock.total==30)
 host:cancel()
 untilTrue(function() return f.pair.error=="Partner left" end)
 e:close();f:close()

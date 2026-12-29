@@ -1,6 +1,8 @@
 # Pokequiz
 
-> **LAN test build based on v0.6.0.** Use [the two-device test guide](docs/LAN_TEST.md) to try **START → LAN LAB** on trusted Wi-Fi. After **PASS 8/8**, choose **Pair test** on both devices for two timed quiz turns with level-50 test teams. A cursor marks the selected action and brackets mark the editable PIN digit. Only the lab uses networking. The test discards its teams and Quizdex results. Full multiplayer battles, shared adventure and trading are still in development.
+> **Stage 2 room test based on v0.6.0.** Install the same test build on both devices and follow the [Wi-Fi checklist](docs/LAN_TEST.md). Open **START → LAN LAB** on trusted private Wi-Fi. The host confirms a timer for each player, including themselves, in **Players & timers**. Each starts at 10 seconds. The room holds up to eight players.
+>
+> **B** on the room screen keeps you connected while you play locally. Reopen **LAN LAB** to leave or close the room. During **Pair test**, press **START** to see timers. Changes apply from the next turn, including retries. The two-turn test uses disposable teams and temporary Quizdex results. Shared maps, full battles and trades are planned.
 
 Pokequiz turns single-player battles in [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) into four-choice quizzes. It includes 36 primary maths questions and 40 Year 12 physics questions in [Pikachu Storm](book_battlers/question_sets/Pikachu-Storm-Year12.csv).
 
@@ -39,7 +41,7 @@ Battle and Practice share progress per playthrough. A retry keeps the same card 
 Upgrading from Book Battlers? The name is now **Pokequiz**. The installation folder and internal ID remain `book_battlers` to keep your settings. Replace the old folder with the new one. Only install one copy.
 
 1. Set up Gen1Recomp with your own supported copy of Red, Blue or Yellow. Back up your save before trying the mod.
-2. Download the repository using **Code → Download ZIP** and extract it.
+2. For solo v0.6.0, download the repository from `main` using **Code → Download ZIP**. For the Stage 2 room test, extract the matching test ZIP on each device.
 3. With the game closed, copy the [book_battlers](book_battlers/) folder into the game's `mods` directory. Check that `mods/book_battlers/manifest.json` exists. When upgrading, keep a copy of your customised `questions.csv`.
 4. Enable **Pokequiz** in the launcher's **MODS** menu. After loading your save, open **START → QUIZ** on the map. Scroll down if needed. Pick a topic with Left or Right. The four **Pika** topics are Year 12 physics. You can switch back to maths at any time between encounters.
 

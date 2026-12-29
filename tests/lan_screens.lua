@@ -24,14 +24,16 @@ love.graphics.rectangle=function(_,x,y,w,h)
 end
 local socket=require("socket")
 local hostPort
+local opened,closed=0,0
 package.loaded.socket={udp4=function()
+  opened=opened+1
   local u=assert(socket.udp4())
   local function bind(_,_,port)
     assert(u:setsockname("127.0.0.1",0))
     if port~=0 then local _,p=u:getsockname();hostPort=tonumber(p) end
     return 1
   end
-  return {setsockname=bind,close=function() u:close() end,
+  return {setsockname=bind,close=function() closed=closed+1;u:close() end,
     settimeout=function() return u:settimeout(0) end,setoption=function() return 1 end,
     sendto=function(_,msg,_,port)
       return u:sendto(msg,"127.0.0.1",port==47683 and hostPort or port)
@@ -58,14 +60,23 @@ local env=Sandbox.envFor({modId=mod.id,permissions={engine_internals=true,networ
 assert(Sandbox.compile(mod:read("main.lua"),"@main.lua",env))()(mod)
 local function screen()
   local key
-  local game={data=data,input={wasPressed=function(_,k) return key==k end}}
-  local s=screens.PokequizLanLab.new(game)
+  local stack=setmetatable({},{__index=require("src.core.StateStack")})
+  stack:init()
+  local game={data=data,stack=stack,input={wasPressed=function(_,k) return key==k end}}
   return function(k)
+    if k=="open" or (not stack:top() and k~="background") then
+      stack:push(screens.PokequizLanLab.new(game))
+    end
     key=k
-    s:update(1/60)
+    local runs=0
+    Runtime.call("core.update",function(g,dt)
+      assert(g==game and dt==1/60)
+      runs=runs+1
+      stack:update(dt)
+    end,game,1/60)
+    assert(runs==1 and not game.save and not game.linkNet and #Runtime.errors==0)
     lines={}
-    s:draw()
-    assert(not game.save and not game.linkNet and #Runtime.errors==0)
+    stack:draw()
     return table.concat(lines,"|")
   end
 end
@@ -79,38 +90,91 @@ local function wait(left,right)
   end
   error(a.." / "..b)
 end
-local pin=assert(h("a"):match("PIN (%d+)"))
+assert(h():find("Host a room") and g():find("Join a room") and opened==0)
+local info=h("a")
+local pin=assert(info:match("PIN (%d+)"))
+local room=assert(info:match("ROOM (%d+)"))
+-- Keep hosting in the background while the guest discovers and joins.
+assert(h("b")=="")
 g("down");g("a")
-wait("Players",">|ROOM")
+for _=1,60 do
+  clock=clock+1/60
+  h("background");g()
+end
+assert(g():find(">|ROOM "..room,1,true))
 g("a")
 for digit in pin:gmatch("%d") do
   for _=1,tonumber(digit) do g("up") end
   g("right")
 end
 g("a")
-wait(">|A Pair test")
+for _=1,150 do
+  clock=clock+1/60
+  h("background");g()
+end
+assert(g():find("Host sets your timer"))
+assert(g("b")=="")
+-- Run both game loops beyond the 60 s room expiry without either menu.
+for _=1,130 do
+  clock=clock+0.5
+  h("background");g("background")
+end
+assert(h("open"):find("Verified 1/1") and g("open"):find("ROOM "..room))
+assert(opened==2 and closed==0)
+assert(h("a"):find(">|#1 Host Pending",1,true))
+h("a");h("up");h("up")
+assert(h("a"):find("#1 set to 30s"))
+h("down");h("a")
+assert(h("a"):find("#2 set to 10s"))
+h("b")
+wait("Your timer 30s","Your timer 10s")
+assert(h("down"):find(">|Pair test",1,true))
+assert(g("down"):find(">|Pair test",1,true))
 h("a");h();g("a")
 wait("P1 Turn 1","P2 Turn 1")
--- Let P2 time out and P1 answer. Dismiss a hint if the shuffled choice missed.
-clock=clock+5
-g("a")
+-- The host edits the guest's timer during the question. Only the next
+-- countdown should change, even when that question is a retry.
+assert(h("start"):find(">|#2 Paired",1,true))
+h("a");h("up");h("up")
+assert(h("a"):find(">|#2 Paired|30s",1,true))
+h("b")
+clock=clock+10
+assert(g("a"):find("P2 timeout"))
 if h("a"):find("Incorrect") then h("b") end
 local l,r=wait("SYNC 1/2")
+assert(l:find("Timers P1 30s P2 10s") and r:find("Timers P1 30s P2 10s"))
 assert(l:find("P2 timeout HP%d+ PP17") and r:find("P1 only") and l:find(">|A Next turn",1,true))
 h("a");g("a")
-wait("P1 Turn 2","P2 Turn 2 Retry")
+l,r=wait("P1 Turn 2","P2 Turn 2 Retry")
+assert(l:find("30s") and r:find("30s"))
+-- Neither player's clock pauses for the roster. Editing keys do not
+-- select answers. Opening the overlay as guest confers no authority.
+h("start");g("start")
+assert(g("a"):find("Your turn"))
 clock=clock+30
+h("b");g("b")
 l,r=wait("SYNC 2/2")
+assert(l:find("Timers P1 30s P2 30s") and r:find("Timers P1 30s P2 30s"))
 assert(l:find("Both timed out") and r:find(">|A Return to room",1,true))
 h("a");g("a")
-wait("Verified 1 / 1",">|A Pair test")
-h("a");h();g("a")
+wait(">|Pair test")
+h("a");h()
+assert(h("start"):find("#2 Ready"))
+assert(h("a"):find("From next turn"))
+g("a")
+-- Pairing can complete while the host is editing. A B press on the same
+-- frame must not cancel the pair or commit the unfinished edit.
+clock=clock+0.3
+g()
+assert(h("b"):find("P1 Turn 1"))
 wait("P1 Turn 1","P2 Turn 1")
 h("b")
-wait("Verified 1 / 1","Partner left")
+wait("Verified 1/1","Partner left")
 g("b")
-wait(">|A Pair test")
-g("b");h("b")
-assert(h():find(">|Host a test",1,true) and g():find(">|Join a test",1,true))
-assert(not Runtime.wantsHook("battle.turn_order"))
-print("Sandbox screens passed: matching test, retry, two SYNC screens, room return, rematch and cancel")
+wait(">|Pair test")
+g("down");g("a");g("down");g("a")
+wait("Players 1/8",">|Join a room")
+h("down");h("a");h("down");h("a")
+assert(h():find(">|Host a room",1,true))
+assert(closed==opened and not Runtime.wantsHook("battle.turn_order"))
+print("Sandbox screens passed: opt-in sockets, background join, timer changes, retries, exit and cleanup")

@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md)
 
-**Status — Stage 1 feasibility passed.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The [paired diagnostic](MULTIPLAYER_VALIDATION.md#live-pair-test) also passed two graded turns and room return. Full matches, persistent progression and recovery still need validation.
+**Stage 2 room test in progress.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The [paired diagnostic](MULTIPLAYER_VALIDATION.md#live-pair-test) also passed two graded turns and room return. The [room test](LAN_TEST.md) adds host-controlled timers and background membership. Full matches, persistent progression and recovery still need validation.
 
 ## What the engine already provides
 
@@ -10,7 +10,7 @@ The links below pin the upstream revision inspected for this plan. Record the ac
 
 | Evidence | Implication for Pokequiz |
 | --- | --- |
-| The [v0.6.0 manifest](../book_battlers/manifest.json) requests only `engine_internals`. The [upstream sandbox](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/mods/Sandbox.lua#L41-L88) gates sockets and ENet behind `network`. | Direct LAN networking would need a permission change. Check permission behaviour in the mod manager and defer network activity until the player opts in. |
+| The [v0.6.0 manifest](https://github.com/adrianIam/gen1recomp-mod/blob/927792a87f1b4caa094c0badec10fee7adc23e11/book_battlers/manifest.json) requests only `engine_internals`. The [upstream sandbox](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/mods/Sandbox.lua#L41-L88) gates sockets and ENet behind `network`. | The [lab manifest](../book_battlers/manifest.json) adds the network permission. Check permission behaviour in the mod manager and defer network activity until the player opts in. |
 | The [native LAN host](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/Net.lua#L429-L436) rejects a second remote peer. [LinkState](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/LinkState.lua#L107-L130) can adopt an already paired connection. | A room for eight needs additional session management. Test a separate connection per pair or an isolated channel through the room. Closing a match must leave the room available. |
 | [World actors and map events](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/docs/modding.md#L470-L542) support passable actors, independent steps, placement and interaction. | A remote trainer could be represented locally without replaying the other trainer's story scripts. |
 | [Party reconstruction](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/Protocol.lua#L126-L184) accepts a forced level. [Link battles](https://github.com/bryanthaboi/gen1recomp/blob/be8cad3636df7e897daac3a1272b989f97c76e59/src/link/LinkBattle.lua#L225-L242) use copies. | Build the selected rosters at level 50. Retain the mapping to each original party member for participation and XP. |
@@ -32,7 +32,7 @@ Keep the existing `book_battlers` install folder and ID. The following names des
 
 ### Separate room and match state
 
-A candidate room host maintains membership, timers and which players are busy. Each battle or trade has its own identity and two participants. A room host can also play in a match. The room must continue processing membership and other pairs while the host is in a question, menu or trade animation.
+In Stage 2 the host assigns numbered seats and sends a versioned list of occupancy, activity and current timers. The [room service](../book_battlers/lan_session.lua) continues to poll while the player returns to their local game. Timers belong to individual joins. The [pair channel](../book_battlers/lan_pair.lua) copies the two confirmed allowances when each turn begins. Each battle or trade has its own identity and two participants. A room host can also play in a match. The room must continue processing membership and other pairs while the host is in a question, menu or trade animation.
 
 Share the minimum presence data needed for map, position, facing and availability. Keep story flags, question text, answer choices and learner histories on the owning device. Check compatibility before a paired activity. Different personal question banks are expected.
 

@@ -1,7 +1,7 @@
 -- Two-turn lab channel. Every peer has its own monotonically increasing
 -- request number within a join. The room owns pair IDs and the two seats.
 -- Repeat current state instead of relying on ordered or reliable delivery.
-local Pair={limits={30000,5000}, rounds=2}
+local Pair={rounds=2}
 local function number(s)
   if s and #s<=8 and s:match("^[1-9]%d*$") then return tonumber(s) end
 end
@@ -9,10 +9,10 @@ end
 -- Lab parties know exactly one ordinary attack. Never accept a move name,
 -- stat or priority over the network. The second attempt is derived from
 -- the preceding commitment, including after a timeout.
-local function decode(wire,side,retry)
+local function decode(wire,budget,retry)
   local result,flag,used,limit=wire:match("^1,(%a+),([01]),(%d+),(%d+)$")
   if result~="right" and result~="wrong" and result~="timeout" then return end
-  if flag~=(retry and "1" or "0") or limit~=tostring(Pair.limits[side]) then return end
+  if flag~=(retry and "1" or "0") or limit~=tostring(budget) then return end
   if #used>5 or used:match("^0%d") then return end
   used,limit=tonumber(used),tonumber(limit)
   if used>limit or (result=="timeout")~=(used==limit) then return end
@@ -41,7 +41,14 @@ local function detach(room,p)
 end
 Pair.detach=detach
 
+-- The room host takes one copy at the start of each turn. Roster edits
+-- never rewrite a countdown or the denominator of an existing commitment.
+local function budgets(m)
+  return {m.players[1].seconds*1000,m.players[2].seconds*1000}
+end
+
 function Pair.receive(room,p,body)
+  if not p.seconds then return end
   local serial,msg=body:match("^(%d+) (.+)$")
   serial=number(serial)
   if not serial or serial<(p.serial or 0) then return end
@@ -54,7 +61,8 @@ function Pair.receive(room,p,body)
     p.stopped=false
     if not room.waiting then room.waiting=p;return end
     room.nextPair=(room.nextPair or 0)+1
-    local m={id=room.nextPair,turn=1,inputs={},seen={},hashes={},advance={}}
+    local m={id=room.nextPair,turn=1,players={room.waiting,p},inputs={},seen={},hashes={},advance={}}
+    m.limits=budgets(m)
     room.waiting.match,room.waiting.side=m,1
     p.match,p.side=m,2
     room.waiting=nil
@@ -69,10 +77,11 @@ function Pair.receive(room,p,body)
     if m.advance[1] and m.advance[2] then
       m.previous,m.inputs,m.hashes,m.advance=m.inputs,{},{},{}
       m.turn,m.pass,m.seen=m.turn+1,nil,{}
+      m.limits=budgets(m)
     end
     return
   end
-  local input=decode(wire,i,again(m.previous,i))
+  local input=decode(wire,m.limits[i],again(m.previous,i))
   if not input then return end
   if not m.inputs[i] then
     if hash=="-" then m.inputs[i]=input end
@@ -94,7 +103,7 @@ function Pair.reply(p)
   if p.stopped then return p.serial.." stopped" end
   local m=p.match
   if not m then return end
-  local state="ask"
+  local state="ask "..m.limits[1].." "..m.limits[2]
   if m.ended then state="ended"
   elseif m.failed then state="mismatch"
   elseif m.pass then state="pass"
@@ -116,8 +125,8 @@ end
 function Client:commit(result,used)
   if self.mine or self.stopping or not self.side then return end
   local retry=again(self.previous,self.side)
-  local wire=table.concat({1,result,retry and 1 or 0,used,Pair.limits[self.side]},",")
-  self.mine=assert(decode(wire,self.side,retry))
+  local wire=table.concat({1,result,retry and 1 or 0,used,self.limits[self.side]},",")
+  self.mine=assert(decode(wire,self.limits[self.side],retry))
 end
 
 function Client:request()
@@ -137,14 +146,21 @@ function Client:receive(body)
   id,n,i=number(id),tonumber(n),tonumber(i)
   if not id or number(serial)~=self.serial then return end
   if self.id and (id~=self.id or i~=self.side) then return end
+  local one,two=state:match("^ask ([1-9]%d?000) ([1-9]%d?000)$")
   if n~=self.turn then
-    if state~="ask" and state~="ended" then return end
+    if not one and state~="ended" then return end
     if not self.advance or n~=self.turn+1 then return end
-    self.previous,self.turn,self.pending=self.inputs,n,nil
+    self.previous,self.turn,self.pending,self.limits=self.inputs,n,nil,nil
     self.mine,self.inputs,self.hash,self.pass,self.advance=nil,nil,nil,nil,nil
   end
   if state=="ended" then self.error="Partner left";return end
-  if state=="ask" then self.id,self.side=id,i;return end
+  if one then
+    if not self.limits then
+      self.id,self.side=id,i
+      self.limits={tonumber(one),tonumber(two)}
+    end
+    return
+  end
   if not self.mine then return end
   if state=="mismatch" and self.hash then self.error="State mismatch";return end
   if state=="pass" and self.hash then self.pass=true;return end
@@ -154,7 +170,8 @@ function Client:receive(body)
   end
   local a,b=state:match("^(%S+) (%S+)$")
   if not a then return end
-  local inputs={decode(a,1,again(self.previous,1)),decode(b,2,again(self.previous,2))}
+  local inputs={decode(a,self.limits[1],again(self.previous,1)),
+                decode(b,self.limits[2],again(self.previous,2))}
   if inputs[1] and inputs[2] and inputs[i].wire==self.mine.wire then
     self.pending=inputs
   end

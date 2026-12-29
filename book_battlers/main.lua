@@ -52,7 +52,9 @@ return function(mod)
   local Pair=part("lan_pair.lua")
   local Engine=part("lan_battle.lua")(mod,turns,damage)
   local Quiz=part("lan_quiz.lua")(mod,bank,Q,makeDeck,makeMastery,Timer,view,Pair,Engine)
-  local labId=part("lan_screen.lua")(mod,view,part("lan_lab.lua")(turns,Pair),turns,Q.random,Quiz)
+  local Lab=part("lan_lab.lua")(turns,Pair,part("lan_roster.lua"))
+  local sessions=part("lan_session.lua")(mod)
+  local labId=part("lan_screen.lua")(mod,view,Lab,Q.random,Quiz,part("lan_lobby.lua"),sessions)
   part("settings.lua")(mod,settings,view,bank,dexId,labId)
 
   -- An analytics failure must never block a move or change the grade.
