@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Roadmap](MULTIPLAYER_ROADMAP.md)
 
-**29 December 2026.** The [two-device offline Wi-Fi test](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) passed in both host and guest roles. This covers discovery, joining and rejoining within R2. The lab's 8/8 score counts scripted turn comparisons. Live quiz turns are still untested. R7 records an open usability issue. See [automated results and limitations](MULTIPLAYER_VALIDATION.md#automated-evidence-and-limits) before marking a case complete.
+**29 December 2026.** The [two-device offline Wi-Fi test](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) passed in both host and guest roles. This covers discovery, joining and rejoining within R2. The lab's 8/8 score counts scripted turn comparisons. Live quiz turns are still untested. R7 awaits device verification of the cursor and PIN changes. Use the [paired checklist](LAN_TEST.md) for the current build. See [automated results and limitations](MULTIPLAYER_VALIDATION.md#automated-evidence-and-limits) before marking a case complete.
 
 ## Baseline and setup
 

@@ -183,6 +183,23 @@ MOD=/absolute/path/to/gen1recomp-mod
 POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_engine.lua" "$MOD"
 ```
 
-The control deliberately forces the single-player flinch into a link battle. Expect desync warnings in those 24 trials on the pinned revision. The experimental hook supplies both timeout flags in advance and skips a tie roll when only one move remains. The 96 test turns check equal random draw counts, mirrored state and unchanged PP on forfeited moves. Delivering these flags in a real battle still needs testing.
+The control deliberately forces the single-player flinch into a link battle. Expect desync warnings in those 24 trials on the pinned revision. The experimental hook supplies both timeout flags in advance and skips a tie roll when only one move remains. The 96 test turns check equal random draw counts, mirrored state and unchanged PP on forfeited moves. The paired check below tests delivery separately.
 
 The final checks inspect in-memory save snapshots. On this revision, stopping after the first native trade write duplicates one trainer's Pokémon in both write orders. A model of two separate writes for a 100-unit prize can create or lose 100 units at the same boundary. These are failure demonstrations. No prize code or trade recovery is installed by the lab. Keep live transfers out of playtesting until recovery has been verified.
+
+### Paired engine check
+
+From the same Gen1Recomp checkout with LuaSocket installed, run both scripts. They use loopback sockets only. The sandbox test uses the upstream fixture species and attack under the lab identifiers. Warnings about optional fixture assets and missing font glyphs are expected.
+
+```sh
+MOD=/absolute/path/to/gen1recomp-mod
+POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_paired.lua" "$MOD"
+POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_screens.lua" "$MOD"
+```
+
+Expect 105 mirrored trials, a four-socket check and a sandbox screen pass. See [results and limits](MULTIPLAYER_VALIDATION.md#paired-integration-results). The test compares draws directly in the mirrored trials. The live summaries compare the order, draw count and engine signatures. No mod files need to be copied into the engine for these tests.
+
+- [lan_pair.lua](../book_battlers/lan_pair.lua) adds a two-turn test to the room. The `PQL2` prefix separates this build from the old diagnostic. Two ready testers occupy P1 and P2 in receipt order. This order, 30 s / 5 s budgets and one fixed attack are fixtures. Pairing is independent of which participant hosts the room.
+- The host binds each request to a joined endpoint, room, join attempt, request number, pair and turn. It keeps each side's first valid slot, grade, retry bit and elapsed/allowed milliseconds. Both sides must acknowledge receiving the two inputs before either is released. Repeated requests return current state. Both state digests must agree before advancing. Leaving a pair retains the room socket. The PIN and messages are plaintext and the host trusts reported grades.
+- [lan_quiz.lua](../book_battlers/lan_quiz.lua) uses the local topic, deck, timer and an in-memory Quizdex. Only card time contributes to Speed. Reading a hint, waiting on the network and resolving the queue happen after commitment. A timeout or wrong answer retains the card on turn two. The lab discards all test history on return.
+- [lan_battle.lua](../book_battlers/lan_battle.lua) uses a private game table and level-50 copies. Each instance attaches order, move and damage callbacks only during its lifetime. It advances the native link queue in bounded steps and compares canonical P1/P2 signatures. No other link session, game stack or live party is reused. No lab code runs trade or reward settlement.
