@@ -1,9 +1,9 @@
 -- Disposable LAN diagnostic. The only payloads are room and test identifiers,
--- a throwaway PIN, numbered seats, timers and test messages. No save access.
-return function(turn,Pair,Roster)
-  local Lab = {port=47683,checks=#turn.cases,roster=Roster,setTimer=Roster.assign}
+-- a throwaway PIN, seats, timers, field positions and test messages. No save access.
+return function(turn,Pair,Roster,Presence)
+  local Lab = {port=47683,checks=#turn.cases,roster=Roster,setTimer=Roster.assign,sample=Presence.sample}
   Lab.__index = Lab
-  local prefix = "PQL3 "
+  local prefix = "PQL4 "
   local expiry = 60
   local cases = turn.cases
   local function validId(s) return s and s:match("^%d%d%d%d%d%d$") end
@@ -157,6 +157,8 @@ return function(turn,Pair,Roster)
     if not p or p.tag~=tag then return end
     if op=="leave" and tail=="" then
       forget(self,key,p,now)
+    elseif op=="move" and p.verified then
+      Presence.move(p,tail,now)
     elseif op=="play" and p.verified and tail:sub(1,1)==" " then
       Pair.receive(self,p,tail:sub(2))
       local reply=Pair.reply(p)
@@ -192,6 +194,8 @@ return function(turn,Pair,Roster)
       if tail==" pin" then self.error="Wrong PIN"
       elseif tail==" full" then self.error="Room full"
       elseif tail==" busy" then self.error="Slot still busy" end
+    elseif op=="field" and self.mode=="pass" then
+      Presence.field(self,tail,now)
     elseif op=="pair" and self.mode=="pass" and self.pair and tail:sub(1,1)==" " then
       self.pair:receive(tail:sub(2))
     elseif op=="case" and self.mode~="pass" then
@@ -273,6 +277,7 @@ return function(turn,Pair,Roster)
       self.quiet=now-self.since>=4
     end
     tickPair(self,now)
+    Presence.tick(self,now,send)
   end
   return Lab
 end

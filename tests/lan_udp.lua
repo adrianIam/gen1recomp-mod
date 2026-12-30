@@ -2,7 +2,8 @@
 local socket=require("socket")
 local random=dofile("book_battlers/questions.lua").random
 local turns=dofile("book_battlers/lan_turn.lua")
-local Lab=dofile("book_battlers/lan_lab.lua")(turns,dofile("book_battlers/lan_pair.lua"),dofile("book_battlers/lan_roster.lua"))
+local Lab=dofile("book_battlers/lan_lab.lua")(turns,dofile("book_battlers/lan_pair.lua"),
+  dofile("book_battlers/lan_roster.lua"),dofile("book_battlers/lan_presence.lua"))
 local loops={}
 local now=0
 local function open(host,port)
@@ -98,6 +99,25 @@ focused(1)
 for i=8,4,-1 do press("up");focused(i) end
 press("a")
 assert(lobby.page=="edit" and lobby.seconds==47)
+-- Full room and then two separate areas. Each guest receives only the
+-- other positions in its own area, even if the host is on another map.
+local function sameViews()
+  for i,r in ipairs(seats) do
+    if not r.nearby then return false end
+    for j,other in ipairs(seats) do
+      local p=r.nearby[j]
+      local q=other.location
+      if j~=i and r.location and q and q.map==r.location.map then
+        if not p or p.x~=q.x or p.y~=q.y or p.facing~=q.facing then return false end
+      elseif p then return false end
+    end
+  end
+  return true
+end
+for i,r in ipairs(seats) do r:sample("FIX_TOWN",16*i,16,"right") end
+untilTrue(sameViews)
+for i=5,8 do seats[i]:sample("FIX_ROUTE",16*i,32,"left") end
+untilTrue(sameViews)
 local old=host.slots[4]
 seats[4]:close()
 untilTrue(function()return host.joined==6 and host.verified==6 end)
@@ -109,6 +129,10 @@ press("a")
 assert(lobby.page=="players" and lobby.notice=="Player left" and not host.slots[4].seconds)
 seats[4],expected[4]=again,nil
 checkTimers()
+-- Reusing a slot must not transfer its old location.
+assert(not host.nearby[4] and not seats[2].nearby[4])
+again:sample("FIX_ROUTE",98,60,"up")
+untilTrue(sameViews)
 expected[4]=12
 assert(host:setTimer(host.slots[4],12))
 checkTimers()
@@ -124,6 +148,8 @@ for j=1,8,2 do
   untilTrue(function()return x.pair.side and y.pair.side end)
   assert(x.pair.id==y.pair.id and x.pair.side==1 and y.pair.side==2)
 end
+seats[6]:sample("FIX_TOWN",33,44,"down")
+untilTrue(sameViews)
 assert(host:setTimer(host.slots[4],7))
 untilTrue(synced)
 for i,r in ipairs(seats) do
@@ -164,4 +190,4 @@ checkTimers()
 for i=#loops,1,-1 do loops[i]:close() end
 local reopened=open(true,tonumber(port))
 reopened:close()
-print("UDP loopback passed: discovery, PIN, eight rosters, ninth rejection, rejoin, four pairs, isolated timers and port release")
+print("UDP loopback passed: discovery, PIN, eight rosters and filtered map views, ninth rejection, rejoin, four pairs, isolated timers and port release")

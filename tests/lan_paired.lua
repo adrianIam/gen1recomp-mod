@@ -150,7 +150,7 @@ print("105 paired link trials passed: grades, order, exact ties, timeout, mirror
 -- The same channel with four actual loopback sockets and the screen's
 -- local quiz controller. Only the test clock and player keys are scripted.
 local socket=require("socket")
-local Lab=part("lan_lab")(T,Pair,part("lan_roster"))
+local Lab=part("lan_lab")(T,Pair,part("lan_roster"),part("lan_presence"))
 local Q=part("questions")
 local bank=Q.read([[Topic,Question,A,B,C,D,Correct,Hint,QuestionID,Difficulty
 One,Private prompt?,x,y,z,w,B,Private hint,Q1,1
@@ -267,7 +267,7 @@ nextTurn(a,b)
 assert(b.card==bc and a.clock.total==10 and b.clock.total==30)
 assert(a.pair.limits[2]==30000 and b.pair.limits[1]==10000)
 for _=1,5 do
-  labs[2].udp:sendto("PQL3 play "..host.room.." "..labs[2].attempt.." "..old,"127.0.0.1",tonumber(port))
+  labs[2].udp:sendto("PQL4 play "..host.room.." "..labs[2].attempt.." "..old,"127.0.0.1",tonumber(port))
 end
 a.card.cursor=a.card.correct
 b.card.cursor=b.card.correct

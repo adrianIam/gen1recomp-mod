@@ -5,7 +5,7 @@ and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
 with your own supported Red, Blue or Yellow game already imported. No game,
 ROM, sprites, music, saved progress or network services are included.
 
-LAN LAB   |   STAGE 2 ROOM TEST
+LAN LAB   |   STAGE 3 MAP TEST
 
 Use the same test build on devices on the same trusted private Wi-Fi.
 Back up your mod and saves and use spare profiles. Enable local network
@@ -14,6 +14,17 @@ device and Join a room on the others. Match the ROOM number and press A.
 Use Left/Right to move between PIN digits and Up/Down to change the digit
 in brackets. Press A. PASS 8/8 means the connection checks passed.
 
+Press B on the main room screen to stay connected and return to the START
+menu. Close the menu to explore. Nearby players on the same map appear as
+walking avatars without names or numbers. Walk through each other. Your
+own player stays visible if you overlap. Each player keeps their own
+story progress. Different floors and maps are separate. Remote players
+use the walking appearance even while riding or surfing.
+
+Reopen START > LAN LAB to see the room. Choose Leave room or Close room
+and confirm to disconnect. Closing the host room ends it for everyone.
+
+Only Pair test requires timers. You can explore as soon as you join.
 Look for > on the selected action or player. Each player has a number.
 The host is #1. On the host, open Players & timers. Choose a player and
 press A. Each new timer starts at 10 seconds. Use Left/Right to change
@@ -22,11 +33,6 @@ Confirm everyone including yourself before their first Pair test. Guests
 can read the list. A new arrival needs confirmation even on a reused seat.
 Room timers stay separate from solo settings.
 
-B on the main room screen keeps you connected. Return to your own map
-and reopen START > LAN LAB to see the room. Other players do not appear
-on the map yet. Choose Leave room or Close room and confirm to disconnect.
-Closing the host room ends this test for everyone.
-
 Choose Pair test on two devices. The first ready player is P1. Use the
 arrows to choose an answer, A to commit and SELECT to read. START opens
 the player list. The clock keeps running. Host changes apply on the next
@@ -34,8 +40,11 @@ turn, including a retry. B closes the current panel or cancels the pair
 from the question. Compare both SYNC summaries, including the timers used
 that turn. Press A on both devices to advance or return to the room.
 
-The PIN, seat numbers, timers, grades, timings and test messages travel
-unencrypted. Questions, answer choices and learner histories stay local.
+The host receives each guest's map ID, position and facing, including
+while menus are open. Players on the same map receive each other's
+positions and facing. This data, the PIN, seat numbers, timers, grades
+and test messages travel unencrypted. Names, saves, questions, answer
+choices and learner histories stay local.
 The two-turn test uses disposable level-50 teams with a fixed move.
 It awards no XP or prizes and does not change your real team or Quizdex.
 Normal solo play still counts. To restore the previous version, close the

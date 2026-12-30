@@ -9,5 +9,5 @@
   "category": "MECHANIC",
   "experimental": true,
   "games": ["gen1"],
-  "description": "Stage 2 test build. START > LAN LAB hosts up to eight players with individual timers and two disposable quiz turns."
+  "description": "Stage 3 test build. START > LAN LAB lets players on the same map see each other, walk through one another and test paired quiz turns."
 }

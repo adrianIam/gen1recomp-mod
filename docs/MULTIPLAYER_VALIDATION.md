@@ -8,7 +8,7 @@
 - **Design** — [PR #3](https://github.com/adrianIam/gen1recomp-mod/pull/3) contains the [agreed rules](MULTIPLAYER.md), [architecture proposal](MULTIPLAYER_ARCHITECTURE.md), [roadmap](MULTIPLAYER_ROADMAP.md) and [test matrix](MULTIPLAYER_TESTING.md). Confirm [open gameplay decisions](MULTIPLAYER.md#decisions-still-open) with the maintainer before implementing the affected features.
 - **Diagnostic** — [`prototype/lan-lab` at 5034979](https://github.com/adrianIam/gen1recomp-mod/tree/5034979f387b5f8fc2982e347c8c5efaa09a43d4) adds **START → LAN LAB**. See the [test procedure](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/LAN_TEST.md) and [reproduction commands](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/DEVELOPMENT.md#lan-lab-diagnostic). Its temporary room and fixed test messages are separate from the battle engine.
 - **Paired build** — `stage1/paired-turn` at `fdd7896` adds the [two-turn test](LAN_TEST_STAGE1.md#play-two-turns) with disposable battle copies and local, temporary Quizdex profiles.
-- **Room build** — `stage2/room-timers` at `3c53770` adds numbered seats, host-confirmed timers and background membership. Use the same Stage 2 ZIP on every device. The `PQL3` protocol separates these rooms from earlier builds.
+- **Room build** — `stage2/room-timers` at `3c53770` adds numbered seats, host-confirmed timers and background membership. Its `PQL3` rooms are separate from the new map test.
 
 ## Live Wi-Fi result
 
@@ -63,7 +63,7 @@ Tested mod `fdd7896` (includes focus fix `b8635e4`), based on `prototype/lan-lab
 
 ## Live room test
 
-The maintainer reported that all tests on two devices completed successfully for [Stage 2](LAN_TEST.md), supplied as `Pokequiz-Stage2-3c53770.zip`. The checklist covered joining, timer confirmation, focus, returning from the map, changes during play, retry timing, leaving, rejoining and solo isolation. No device details or individual screen values were supplied. The separate capacity check requires more devices.
+The maintainer reported that all tests on two devices completed successfully for [Stage 2](LAN_TEST_STAGE2.md), supplied as `Pokequiz-Stage2-3c53770.zip`. The checklist covered joining, timer confirmation, focus, returning from the map, changes during play, retry timing, leaving, rejoining and solo isolation. No device details or individual screen values were supplied. The separate capacity check requires more devices.
 
 ## Stage 2 room results
 

@@ -51,7 +51,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
       end
       -- Keep focus on the same room when a different listing expires.
       local focused=lab.rooms[s.index]
-      lab:update()
+      sessions.update(game,lab)
       if lab.mode=="scan" then
         s.index=math.max(1,math.min(s.index,#lab.rooms))
         for i,r in ipairs(lab.rooms) do if r==focused then s.index=i end end
@@ -187,7 +187,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
         option(22,"Host a room",s.choice==1)
         option(41,"Join a room",s.choice==2)
         line(66,"Trusted Wi-Fi only.",mint)
-        line(82,"Test data only.")
+        line(82,"Shares map position.")
         line(98,"No trades or rewards.")
         footer="A  Select    B  Exit"
       elseif quiz then return drawQuiz()

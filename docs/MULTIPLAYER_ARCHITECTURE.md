@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md)
 
-**Stage 2 room test in progress.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The [paired diagnostic](MULTIPLAYER_VALIDATION.md#live-pair-test) also passed two graded turns and room return. The [room test](LAN_TEST.md) adds host-controlled timers and background membership. Full matches, persistent progression and recovery still need validation.
+**Stage 3 map test in progress.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The [paired diagnostic](MULTIPLAYER_VALIDATION.md#live-pair-test) also passed two graded turns and room return. The [two-device room test](MULTIPLAYER_VALIDATION.md#live-room-test) passed with host-controlled timers and background membership. The [map test](LAN_TEST.md) is next. Full matches, persistent progression and recovery still need validation.
 
 ## What the engine already provides
 
@@ -33,6 +33,8 @@ Keep the existing `book_battlers` install folder and ID. The following names des
 ### Separate room and match state
 
 In Stage 2 the host assigns numbered seats and sends a versioned list of occupancy, activity and current timers. The [room service](../book_battlers/lan_session.lua) continues to poll while the player returns to their local game. Timers belong to individual joins. The [pair channel](../book_battlers/lan_pair.lua) copies the two confirmed allowances when each turn begins. Each battle or trade has its own identity and two participants. A room host can also play in a match. The room must continue processing membership and other pairs while the host is in a question, menu or trade animation.
+
+In Stage 3, [lan_presence.lua](../book_battlers/lan_presence.lua) sends the host a map ID, pixel coordinates and a facing direction. The host filters each guest's view by map. [lan_world.lua](../book_battlers/lan_world.lua) uses the active overworld draw list and the local walking renderer. A remote player is passable and absent from the NPC list so a local sign or script still receives the A button. A later invitation flow will need its own nearby-player check.
 
 Share the minimum presence data needed for map, position, facing and availability. Keep story flags, question text, answer choices and learner histories on the owning device. Check compatibility before a paired activity. Different personal question banks are expected.
 

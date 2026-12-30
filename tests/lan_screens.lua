@@ -58,13 +58,17 @@ end
 local Sandbox=require("src.mods.Sandbox")
 local env=Sandbox.envFor({modId=mod.id,permissions={engine_internals=true,network=true}})
 assert(Sandbox.compile(mod:read("main.lua"),"@main.lua",env))()(mod)
-local function screen()
+local function screen(x)
   local key
   local stack=setmetatable({},{__index=require("src.core.StateStack")})
   stack:init()
+  local player={px=x,py=48,facing="up",sprite={}}
+  local ow={isOverworld=true,map={id="FIX_TOWN",widthCells=20,heightCells=18},
+    player=player,entities={player}}
+  stack:push(ow)
   local game={data=data,stack=stack,input={wasPressed=function(_,k) return key==k end}}
   return function(k)
-    if k=="open" or (not stack:top() and k~="background") then
+    if stack:top()==ow and k~="background" then
       stack:push(screens.PokequizLanLab.new(game))
     end
     key=k
@@ -78,9 +82,10 @@ local function screen()
     lines={}
     stack:draw()
     return table.concat(lines,"|")
-  end
+  end,ow
 end
-local h,g=screen(),screen()
+local h,hMap=screen(32)
+local g,gMap=screen(48)
 local function wait(left,right)
   local a,b
   for _=1,600 do
@@ -113,14 +118,16 @@ for _=1,150 do
   h("background");g()
 end
 assert(g():find("Host sets your timer"))
+assert(#hMap.entities==2 and hMap.entities[2].px==48 and #gMap.entities==1)
 assert(g("b")=="")
 -- Run both game loops beyond the 60 s room expiry without either menu.
 for _=1,130 do
   clock=clock+0.5
   h("background");g("background")
 end
+assert(#hMap.entities==2 and #gMap.entities==2 and gMap.entities[2].px==32)
 assert(h("open"):find("Verified 1/1") and g("open"):find("ROOM "..room))
-assert(opened==2 and closed==0)
+assert(opened==2 and closed==0 and #hMap.entities==1 and #gMap.entities==1)
 assert(h("a"):find(">|#1 Host Pending",1,true))
 h("a");h("up");h("up")
 assert(h("a"):find("#1 set to 30s"))
@@ -176,5 +183,6 @@ g("down");g("a");g("down");g("a")
 wait("Players 1/8",">|Join a room")
 h("down");h("a");h("down");h("a")
 assert(h():find(">|Host a room",1,true))
+assert(#hMap.entities==1 and #gMap.entities==1)
 assert(closed==opened and not Runtime.wantsHook("battle.turn_order"))
 print("Sandbox screens passed: opt-in sockets, background join, timer changes, retries, exit and cleanup")

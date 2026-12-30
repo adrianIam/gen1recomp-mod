@@ -10,7 +10,7 @@ Multiplayer is optional within the existing Pokequiz mod. Up to **eight players 
 
 The host plays normally and has administrative controls. They confirm each player's timer, including their own, before that player can start their first pair test. Each new seat starts at **10 seconds** in the editor. The host can choose **1–99 seconds** and adjust the value during the session. These settings belong to the room and leave solo timers unchanged. If the host leaves or disconnects, another connected player takes over automatically.
 
-Players see each other on the map, can interact and can walk through one another. Each keeps their own story, badges, inventory and save. Two players can stand in the same Gym even if only one has defeated its leader. Neither player's story events advance the other's game.
+Players see each other on the same map as walking avatars without names or seat numbers above them. Seat numbers remain in the room list. Players can interact and can walk through one another. Each keeps their own story, badges, inventory and save. Two players can stand in the same Gym even if only one has defeated its leader. Neither player's story events advance the other's game.
 
 ## Challenge or trade
 
