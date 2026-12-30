@@ -5,7 +5,7 @@ and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
 with your own supported Red, Blue or Yellow game already imported. No game,
 ROM, sprites, music, saved progress or network services are included.
 
-LAN LAB   |   COMPETITIVE BATTLE TEST
+LAN LAB   |   COMPETITIVE BATTLE TEST   |   PQL8
 
 Use the same test build on devices on the same trusted private Wi-Fi.
 Back up your mod and saves and use spare profiles. Enable local network
@@ -63,7 +63,8 @@ The normal prize is included in the preview.
 If Wi-Fi drops, leave both games open. Return on the same network with
 the same game session within 60 seconds. The clock pauses when the room
 detects the loss. With a majority still connected, a missing battler
-loses after 60 seconds. No cash changes on disconnect. Without a majority
+loses after 60 seconds. Changing hosts keeps the time already missed.
+No cash changes on disconnect. Without a majority
 (including a two-device split) an unresolved battle ends without rewards.
 Answers already recorded in Quizdex remain. A restart or changed network
 address cannot resume a match. Host handover and reconnection are tests.
@@ -99,8 +100,9 @@ positions and facing. This data, the PIN, seat numbers, timers, grades,
 invitation terms, picks and confirmations travel unencrypted. A battle
 also sends selected species, DVs, stat experience, moves, PP Ups, actions
 and answer times via the host. For handover, verified room members also
-receive local network addresses, ports, join order, timers and active
-offer details. Names, unselected party members, wallet,
+receive local network addresses, ports, join order, timer settings,
+time since the last heartbeat and active offer details. Names,
+unselected party members, wallet,
 saves, questions, answer choices and learner histories stay local.
 
 The two-turn test uses disposable level-50 teams with a fixed move.

@@ -63,7 +63,7 @@ local function player(slot)
   r.udp=setmetatable({sendto=function(_,text,ip,dest)
     if slot==1 and cut and not restored then return 1 end
     assert(#text<=1200 and not text:find("PRIVATE") and not text:find("HIDDEN") and not text:find("Private"))
-    if text:find("PQL7 duel",1,true) then
+    if text:find("PQL8 duel",1,true) then
       if not dropped then dropped=true;return 1 end
       if not duplicated then duplicated=true;assert(udp:sendto(text,ip,dest)) end
     end

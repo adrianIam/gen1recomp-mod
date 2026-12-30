@@ -267,7 +267,7 @@ nextTurn(a,b)
 assert(b.card==bc and a.clock.total==10 and b.clock.total==30)
 assert(a.pair.limits[2]==30000 and b.pair.limits[1]==10000)
 for _=1,5 do
-  labs[2].udp:sendto("PQL7 play "..host.room.." "..labs[2].attempt.." "..old,"127.0.0.1",tonumber(port))
+  labs[2].udp:sendto("PQL8 play "..host.room.." "..labs[2].attempt.." "..old,"127.0.0.1",tonumber(port))
 end
 a.card.cursor=a.card.correct
 b.card.cursor=b.card.correct

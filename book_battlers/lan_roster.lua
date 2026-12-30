@@ -31,8 +31,8 @@ function R.assign(room,peer,seconds)
 end
 
 local function status(room,p,now)
-  if p.last and now-p.last>=4 then return "L" end
   if not p.verified then return "C" end
+  if p.last and now-p.last>=4 then return "L" end
   if p.offer then return "I" end
   if p.match then return "P" end
   if room.waiting==p then return "W" end

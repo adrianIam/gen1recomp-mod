@@ -21,9 +21,21 @@ return function(Recovery,Exchange,localIP)
       table.concat(members,";"),#offers==0 and "-" or table.concat(offers,";")}," ")
   end
 
-  local function decode(r,body)
-    local term,h,rev,max,members,offers=body:match("^(%d+) ([1-8]) (%d+) (%d+) (%S+) (%S+)$")
-    if not h or tonumber(term)~=r.term or #rev>9 or #max>9 then return end
+  -- Clocks on different devices need not agree. Append elapsed milliseconds
+  -- at send time, outside the change detector so heartbeats stay bounded.
+  local function timestamp(r,wire,now)
+    local ages={}
+    for i=1,8 do
+      local p=r.slots[i]
+      local ms=p and p.last and math.max(0,math.floor((now-p.last)*1000)) or 0
+      ages[i]=string.format("%05d",math.min(ms,Recovery.grace*1000))
+    end
+    return wire.." "..table.concat(ages)
+  end
+
+  local function decode(r,body,now)
+    local term,h,rev,max,members,offers,ages=body:match("^(%d+) ([1-8]) (%d+) (%d+) (%S+) (%S+) (%d+)$")
+    if not h or tonumber(term)~=r.term or #rev>9 or #max>9 or #ages~=40 then return end
     h=tonumber(h)
     if h~=r.hostSlot then return end
     local plan={host=h,rev=tonumber(rev),max=tonumber(max),members={},count=0,offers={}}
@@ -33,7 +45,10 @@ return function(Recovery,Exchange,localIP)
       if not i or plan.members[i] or #admitted>9 then return end
       if i==h then ip,port=r.address,r.port
       elseif not localIP(ip) or port<1 or port>65535 then return end
-      plan.members[i]={slot=i,ip=ip,port=port,admitted=tonumber(admitted),seconds=t~="0" and tonumber(t) or nil}
+      local elapsed=tonumber(ages:sub(5*i-4,5*i))/1000
+      if elapsed>Recovery.grace then return end
+      plan.members[i]={slot=i,ip=ip,port=port,admitted=tonumber(admitted),last=now-elapsed,
+        seconds=t~="0" and tonumber(t) or nil}
       plan.count=plan.count+1
     end
     if not plan.members[h] or not plan.members[r.slot] then return end
@@ -114,7 +129,11 @@ return function(Recovery,Exchange,localIP)
         if i==leader then r.seat=p
         else
           p.ip,p.port,p.tag=m.ip,m.port,r.room.." "..token(epoch,i)
-          p.last=(i==old or observed and not observed[i]) and math.min(now-4,previous) or now
+          -- The outgoing host last heard each guest at m.last. An election
+          -- vote proves renewed contact. Silence must never extend grace.
+          p.last=m.last
+          if i==old then p.last=math.min(now-Recovery.silence,previous)
+          elseif observed and observed[i] then p.last=now end
           r.peers[m.ip..":"..m.port]=p
         end
       end
@@ -140,7 +159,7 @@ return function(Recovery,Exchange,localIP)
     end
     local leader=Recovery.oldest(r.slots,eligible)
     if not leader or not Recovery.majority(r.slots,r.clock()) then return end
-    local body=entries(r)
+    local body=timestamp(r,entries(r),r.clock())
     for _,p in pairs(r.peers) do
       if p.verified then
         for _=1,3 do send(r,p.ip,p.port,"handover "..p.tag.." "..leader.." "..body) end
@@ -162,7 +181,7 @@ return function(Recovery,Exchange,localIP)
       local tag,n,wire=rest:match("^(%d+) (%d+) (.+)$")
       if tag~=r.attempt or #n>9 then return end
       n=tonumber(n)
-      local plan=decode(r,wire)
+      local plan=decode(r,wire,now)
       if not plan then return end
       if op=="handover" then
         if plan.members[n] and n~=plan.host then change(r,plan,n,true,now,send) end
@@ -198,7 +217,8 @@ return function(Recovery,Exchange,localIP)
       local wire=entries(r)
       if wire==r.lastBackup and now<(r.nextBackup or 0) then return end
       r.lastBackup=wire
-      r.plan=decode(r,wire)
+      wire=timestamp(r,wire,now)
+      r.plan=decode(r,wire,now)
       r.nextBackup=now+0.4
       r.backupNumber=(r.backupNumber or 0)+1
       for _,p in pairs(r.peers) do

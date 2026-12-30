@@ -38,7 +38,7 @@ package.loaded.socket={udp4=function()
     settimeout=function() return u:settimeout(0) end,setoption=function() return 1 end,
     sendto=function(_,msg,_,port)
       assert(#msg<=1200 and not msg:find("PRIVATE"))
-      assert(not msg:find("FIXMON") or msg:find("^PQL7 duel "))
+      assert(not msg:find("FIXMON") or msg:find("^PQL8 duel "))
       return u:sendto(msg,"127.0.0.1",port==47683 and hostPort or port)
     end,
     receivefrom=function(_,len)

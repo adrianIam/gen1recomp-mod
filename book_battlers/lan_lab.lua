@@ -3,7 +3,7 @@ return function(turn,Pair,Roster,Presence,Invite,Exchange,Recovery,makeHandoff)
   local Lab = {port=47683,checks=#turn.cases,roster=Roster,setTimer=Roster.assign,sample=Presence.sample,
     exchange=Exchange.exchange,invite=Invite.invite,respond=Invite.respond}
   Lab.__index = Lab
-  local prefix = "PQL7 "
+  local prefix = "PQL8 "
   local expiry = Recovery.grace
   local cases = turn.cases
   local function validId(s) return s and s:match("^%d%d%d%d%d%d$") end
@@ -135,7 +135,12 @@ return function(turn,Pair,Roster,Presence,Invite,Exchange,Recovery,makeHandoff)
 
   local function hostReceive(self,ip,port,body,now)
     if body=="find" and Recovery.majority(self.slots,now) then
-      send(self,ip,port,"room "..self.room)
+      local info=""
+      if self.term>1 then
+        local _,actual=self.udp:getsockname()
+        info=" "..actual.." "..self.slot.." "..self.term
+      end
+      send(self,ip,port,"room "..self.room..info)
       return
     end
     local op,id,attempt,tail=body:match("^(%a+) (%d+) (%d+)(.*)$")

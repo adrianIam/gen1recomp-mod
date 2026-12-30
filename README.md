@@ -2,7 +2,7 @@
 
 > **LAN battle test based on v0.6.0.** Use matching test builds on trusted private Wi-Fi and follow the [two-device checklist](docs/LAN_TEST.md). Open **START → LAN LAB** to host or join. Press **B** to stay connected on your map. Face a player on an adjacent square and press **A**, or highlight another seat in **Players & timers** and press **SELECT**. Local objects and NPCs take priority.
 >
-> **Recovery test (PQL7).** Choose **Leave room** to hand over hosting. Keep the game open during an interruption. With two devices a Wi-Fi split has no majority. A timeout of 60 seconds ends an unresolved battle without rewards. Host election after a sudden loss needs at least three devices. Verified room members receive local addresses and ports for handover.
+> **Recovery test (PQL8).** Choose **Leave room** to hand over hosting. Keep the game open during an interruption. With two devices a Wi-Fi split has no majority. A timeout of 60 seconds ends an unresolved battle without rewards. Host election after a sudden loss needs at least three devices. Verified room members receive local addresses and ports for handover.
 >
 > **Challenge** runs 1v1, 3v3 and 6v6 with healed level-50 copies. PP Ups follow the engine’s healing limits. Use the same build on both devices, including this PP fix. The host confirms both timers first. Pick your team in order, choose a move and answer a question. **Challenge answers count in your local Quizdex.** XP, records and cash are previews. **Trade test** uses disposable samples. The two-turn **Pair test** still uses disposable learner history. Disable other mods and use spare playthroughs for testing. Physical tests have passed through Stage 3. The [Stage 4 invitation checklist](docs/LAN_TEST_STAGE4.md) remains separate.
 

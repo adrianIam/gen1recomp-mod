@@ -33,8 +33,8 @@ function socket.udp()
   end
   function u:sendto(data,ip,port)
     assert(not self.closed and #data<=1200)
-    local op=data:match("^PQL7 (%a+)")
-    if ip=="255.255.255.255" then assert(data=="PQL7 find") end
+    local op=data:match("^PQL8 (%a+)")
+    if ip=="255.255.255.255" then assert(data=="PQL8 find") end
     if drop[op] then drop[op]=nil;return 1 end
     for _,dest in ipairs(devices) do
       if not dest.closed and dest.port==port and (ip==dest.ip or ip=="255.255.255.255") then
@@ -65,13 +65,13 @@ local tag=host.room.." "..guest.attempt
 local function inject(message,ip)
   table.insert(host.udp.inbox,{message,ip or guest.udp.ip,guest.udp.port})
 end
-inject("PQL7 ack "..tag)
-inject("PQL7 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
-inject("PQL7 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
-inject("PQL7 leave "..tag,"192.168.1.77")
-inject("PQL7 leave "..host.room.." 000000")
-inject("PQL7 leave "..tag..string.rep(" ",121))
-inject("PQL7 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
+inject("PQL8 ack "..tag)
+inject("PQL8 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
+inject("PQL8 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
+inject("PQL8 leave "..tag,"192.168.1.77")
+inject("PQL8 leave "..host.room.." 000000")
+inject("PQL8 leave "..tag..string.rep(" ",121))
+inject("PQL8 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
 host:update()
 assert(host.joined==1 and host.verified==0)
 tick(100)
@@ -86,11 +86,11 @@ assert(host.verified==1 and not guest.quiet)
 -- cancellation use the same socket as the room heartbeats.
 assert(host.slot==1 and guest.slot==2)
 assert(not host:play() and not guest:play())
-inject("PQL7 play "..tag.." 1 ready")
+inject("PQL8 play "..tag.." 1 ready")
 tick(2)
 assert(not host.waiting)
 local function rosterMessage(rev,body,slot)
-  return "PQL7 done "..tag.." "..(slot or 2).." "..rev.." "..body
+  return "PQL8 done "..tag.." "..(slot or 2).." "..rev.." "..body
 end
 local before=rosterMessage(host.revision,host.snapshot)
 assert(host:setTimer(host.seat,30) and host:setTimer(host.slots[2],5))
@@ -111,7 +111,7 @@ toGuest(rosterMessage(rev+1,"R30P00"..string.rep("-00",6)))
 toGuest(rosterMessage(rev+1,host.snapshot,3))
 toGuest(rosterMessage(rev+1,changed),"192.168.1.200")
 toGuest((rosterMessage(rev+1,changed):gsub(" "..guest.attempt.." "," 123456 ")))
-inject("PQL7 timer "..tag.." 2 30")
+inject("PQL8 timer "..tag.." 2 30")
 tick(3)
 assert(guest.revision==rev and guest.slots[2].seconds==5 and host.slots[2].seconds==5)
 -- The field is independent of the timer snapshot. Neither a lost report
@@ -123,7 +123,7 @@ tick(28)
 assert(host.nearby[2].x==80 and guest.nearby[1].x==40 and not next(drop))
 local previous=guest.fieldSeq
 local function field(seq,revision,visit,poses)
-  return "PQL7 field "..tag.." "..seq.." "..revision.." "..visit.." "..poses
+  return "PQL8 field "..tag.." "..seq.." "..revision.." "..visit.." "..poses
 end
 local saved=field(previous,rev,guest.visit,"1028040R")
 duplicate.move,duplicate.field=true,true
@@ -138,7 +138,7 @@ for _,bad in ipairs({"1028040X","1028040R1028040R","3028040R","2028040R","A02804
 end
 toGuest(field(seq+9,rev+1,guest.visit,"-"))
 toGuest(field(seq+9,rev,guest.visit,"-"),"192.168.1.200")
-local move="PQL7 move "..tag.." "
+local move="PQL8 move "..tag.." "
 inject(move.."1 1 FIX_TOWN 050060D")
 inject(move.."999 1 ANOTHER_MAP 000000L")
 inject(move.."999 1 FIX_TOWN 000000Z")
@@ -169,7 +169,7 @@ assert(guest.revision==rev and guest.slots[2].seconds==5)
 drop.request,drop.notice=true,true
 duplicate.request,duplicate.notice=true,true
 assert(guest:invite(1,guest.revision,6,999999))
-local sent="PQL7 request "..tag..guest.command
+local sent="PQL8 request "..tag..guest.command
 tick(24)
 assert(not guest.command and host.invitation.phase=="offered" and not next(drop))
 assert(guest.invitation.size==6 and host.invitation.cash==999999)
@@ -187,10 +187,10 @@ assert(not guest.invitation and not host.invitation)
 assert(host:invite(2,host.revision,0,0))
 tick(5)
 assert(guest.invitation.id~=oldId and guest.invitation.side==2)
-local request="PQL7 request "..tag.." "..(guest.cmd+1).." "
+local request="PQL8 request "..tag.." "..(guest.cmd+1).." "
 inject(request.."accept "..guest.invitation.id,"192.168.1.125")
 inject(request.."accept "..guest.invitation.id..string.rep(" ",121))
-local bad="PQL7 notice "..tag.." "..(guest.note+1).." "..guest.cmd.." "
+local bad="PQL8 notice "..tag.." "..(guest.note+1).." "..guest.cmd.." "
 toGuest(bad..guest.invitation.id.." 2 1 0 0 swapped 1 2 1 0")
 toGuest(bad.."idle","192.168.1.125")
 tick(3)
@@ -223,11 +223,11 @@ drop.play,drop.pair,duplicate.play,duplicate.pair=true,true,true,true
 tick(20)
 assert(left.side==1 and right.side==2 and left.id==right.id and not next(drop))
 -- A stale or conflicting ask cannot rewrite a live timer on either end.
-toGuest("PQL7 pair "..tag.." 1 1 1 2 ask 30000 20000")
+toGuest("PQL8 pair "..tag.." 1 1 1 2 ask 30000 20000")
 host:setTimer(host.slots[2],20)
 tick(4)
 assert(guest.slots[2].seconds==20 and right.limits[2]==5000)
-local head="PQL7 play "..tag.." 1 "
+local head="PQL8 play "..tag.." 1 "
 local function submit(body,ip) inject(head..body,ip) end
 local valid="1 1 1,right,0,100,5000 -"
 submit(valid,"192.168.1.77")
@@ -289,10 +289,10 @@ for _,gap in ipairs({59.9,60,60.1}) do
   assert(host.verified==1 and guest.mode=="pass")
   local token=host.room.." "..guest.attempt
   local sender=guest.udp
-  local oldJoin="PQL7 join "..token.." "..host.pin
+  local oldJoin="PQL8 join "..token.." "..host.pin
   now=gap
-  inject("PQL7 ack "..token)
-  table.insert(guest.udp.inbox,{"PQL7 done "..token.." 2 "..host.revision.." "..host.snapshot,host.udp.ip,host.udp.port})
+  inject("PQL8 ack "..token)
+  table.insert(guest.udp.inbox,{"PQL8 done "..token.." 2 "..host.revision.." "..host.snapshot,host.udp.ip,host.udp.port})
   host:update();guest:update()
   if gap<60 then
     assert(host.verified==1 and not guest.error and not guest.quiet)

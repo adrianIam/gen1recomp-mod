@@ -97,13 +97,25 @@ advance(1)
 assert(c.mode=="host" and d.hostSlot==c.slot and c.term==3)
 assert(c.seat.seconds==8 and d.slots[d.slot].seconds==9)
 assert(R.oldest({[6]={admitted=2},[2]={admitted=2},[1]={admitted=5}},{true,true,[6]=true})==2)
+-- A half-joined device cannot enter the last verified membership simply
+-- by going quiet. Verify that the host and guests agree on its status.
+a,b=setup(2)
+c=open(3,false)
+advance(1.2)
+block=function(from,to,msg) return from==1 and to==3 and msg:find("^PQL8 case") end
+c:join(c.rooms[1],a.pin)
+advance(5)
+assert(a.slots[3] and a.slots[3].status=="C" and b.slots[3].status=="C")
+isolated[2]=true
+advance(5)
+assert(not R.majority(a.slots,now))
 -- A failed host, majority election, two simultaneous matches. One side
 -- lacks frame 2 and the peer already submitted frame 3. Preserve both.
 a,b,c,d,e=setup(5)
 local id=invite(b,c)
 local other=invite(d,e)
 exchange(b,c,1);exchange(d,e,1)
-block=function(from,to,msg) return from==1 and to==3 and msg:find("^PQL7 duel") end
+block=function(from,to,msg) return from==1 and to==3 and msg:find("^PQL8 duel") end
 b:exchange(id,2,"left2");c:exchange(id,2,"right2")
 advance(1)
 local result,limits=b:exchange(id,2,"left2")
@@ -136,12 +148,35 @@ isolated[1]=nil
 advance(2)
 assert(a.mode=="pass" and not R.paused(c,1))
 exchange(a,c,2)
+-- The original host still owns the discovery port. If it takes over
+-- again, a fresh guest needs the current term to accept future backups.
+b:leave()
+advance(1)
+assert(a.mode=="host" and a.term==3)
+d=join(4,a)
+assert(d.term==3 and d.plan and d.plan.host==1)
 -- The old host cannot keep a second room alive after the grace window.
 a,b,c=setup(3)
 invite(a,c)
 isolated[1]=true
 advance(62)
 assert(b.mode=="host" and c.invitation.phase=="firstlost" and a.error=="No majority")
+-- A handover must not restart the grace window of a player who was
+-- already missing. Test direct departure and election with a majority.
+for _,planned in ipairs({true,false}) do
+  a,b,c,d,e=setup(5)
+  invite(c,d)
+  exchange(c,d,1)
+  isolated[3]=true
+  advance(48)
+  assert(R.paused(d,3))
+  if planned then a:leave() else isolated[1]=true end
+  advance(7)
+  assert(b.mode=="host" and R.paused(d,3))
+  assert(b.slots[3] and now-b.slots[3].last>=54,"handover reset missing player's grace period")
+  advance(6)
+  assert(not b.slots[3] and d.invitation.phase=="firstlost")
+end
 -- The oldest surviving member can be the higher seat after a rejoin.
 a,b,c=setup(3)
 b:leave()
