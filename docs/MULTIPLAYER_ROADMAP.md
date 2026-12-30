@@ -26,8 +26,8 @@ The largest risks are coordinating several pairs through an engine built for two
 
 - Stages 5–6 have a playable [battle and recovery test](LAN_TEST.md). The separate Stage 4 hardware result is pending. Do not use the two builds in one room.
 - Stage 7 calculates previews including XP by entrant, match W/L and prize. Quizdex records local first outcomes. Adventure saves, persistent awards, records and live trades remain outside the test.
-- Stage 8 exercises same-session reconnects, majority decisions and host succession. The disposable write model needs a verified engine integration before persistent changes.
-- Stage 9 has automated regression results. The remaining hardware matrix, native links, interrupted native saves and release approval are open.
+- Stage 8 exercises same-session reconnects, majority decisions and host succession. The [native save experiment](DEVELOPMENT.md#disposable-native-restarts) now exercises interrupted engine writes in temporary slots. Live recovery between devices remains open.
+- Stage 9 includes mixed activities on eight local clients and a handover while a battler is already missing. The remaining hardware matrix, ordinary links on devices, cross-device restart recovery and release approval are open.
 
 ## Next review
 

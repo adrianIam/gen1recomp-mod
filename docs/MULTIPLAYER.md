@@ -79,7 +79,7 @@ Only Pokémon on the winning side that actually entered battle earn XP. Use the 
 
 A disconnected battler has **60 seconds** to reconnect. If they do not return, the remaining player wins. When the missing player was also the session host, transfer hosting independently of the battle's reconnection window.
 
-Round each recipient’s XP to the nearest whole point, with a minimum of one below level 100. Cap XP at level 100. Max-level entrants earn zero. A draw or loss of both battlers gives no win, loss, XP or prize. Keep Quizdex outcomes already recorded.
+Round each recipient’s XP to the nearest whole point, with a minimum of one below level 100. Cap XP at level 100. Max-level entrants earn zero. In the disposable save tests, use the engine’s normal increase in current HP when maximum HP rises, even if it revives a fainted party member. Queue normal move-learning and evolution prompts until both results are confirmed. Resume unfinished prompts after restart. A draw or loss of both battlers gives no win, loss, XP or prize. Keep Quizdex outcomes already recorded.
 
 A connected player must confirm a forfeit before leaving an active battle. The opponent wins and the ordinary agreed prize applies. This differs from an expired disconnect, which voids the prize.
 
@@ -87,7 +87,7 @@ A connected player must confirm a forfeit before leaving an active battle. The o
 
 The longest-connected remaining player inherits hosting, with lower seat number breaking ties. Require a strict majority of the last room to continue. Without one, pause for 60 seconds and end unresolved matches without rewards. This applies to a two-player partition. With a majority, a lone missing battler has 60 seconds to return. On expiry award the win and XP to the remaining player and void the prize on both devices.
 
-A trade or payout interrupted after a partial save stays pending. Complete the exchange only after reconnection and matching records. Real transfers remain disabled until restart and interruption tests prove recovery. The next test build previews XP, match records and prizes. Only Quizdex saves progress.
+If only one device recorded an agreement, cancel it after reconnecting and verifying that neither side applied it. An absent device alone cannot authorize cancellation. A trade or payout interrupted after one side applied the exchange stays pending. Complete the exchange only after reconnection and matching records. Real transfers remain disabled until restart and interruption tests prove recovery. The next test build previews XP, match records and prizes. Only Quizdex saves progress.
 
 ## Decisions still open
 

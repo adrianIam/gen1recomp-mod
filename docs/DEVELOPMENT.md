@@ -243,3 +243,20 @@ Expect 105 mirrored trials, two pairs on four sockets with increases and decreas
 - The host binds each request to a joined endpoint, room, join attempt, request number, pair and turn. It keeps each side's first valid slot, grade, retry bit and elapsed/allowed milliseconds. Both sides must acknowledge receiving the two inputs before either is released. Repeated requests return current state. Both state digests must agree before advancing. Leaving a pair retains the room socket. The PIN and messages are plaintext and the host trusts reported grades.
 - [lan_quiz.lua](../book_battlers/lan_quiz.lua) uses the local topic, deck, timer and an in-memory Quizdex. Only card time contributes to Speed. Reading a hint, waiting on the network and resolving the queue happen after commitment. A timeout or wrong answer retains the card on turn two. The lab discards all test history on return.
 - [lan_battle.lua](../book_battlers/lan_battle.lua) uses a private game table and level-50 copies. Each instance attaches order, move and damage callbacks only during its lifetime. It advances the native link queue in bounded steps and compares canonical P1/P2 signatures. No other link session, game stack or live party is reused. No lab code settles persistent trades or rewards.
+
+### Disposable native restarts
+
+From the pinned engine checkout, use Python 3.9 or newer and Lua 5.3. Set `LUA` to override the Lua executable. The second command needs LuaSocket and permission to bind IPv4 loopback. Both drivers create temporary directories and remove them at exit.
+
+```sh
+MOD=/absolute/path/to/gen1recomp-mod
+python3 "$MOD/tests/lan_native.py"
+python3 -B "$MOD/tests/lan_peers.py"
+```
+
+- [The journal](../experiments/lan_journal.lua) runs only with synthetic fixture data and a marked test playthrough. It stores both the local receipt and the corresponding mutation in one native save. On write failure discard the in-memory game and reload before reporting state. A missing partner cannot authorize a payout, trade or cancellation. If only one device prepared, the other saves a cancellation first. With two matching preparations the missing application can finish. No subsequent transaction starts while a prompt is pending.
+- [The native worker](../tests/lan_native.lua) mounts one disposable volume at a time through the engine's filesystem seam. It uses `Game:writeSave`, `SaveData.load`, strict `TradeSession`, the installed XP preview calculation, native stat updates, move selection and headless evolution callbacks. It adds one trade evolution and a fourth move to the in-memory fixtures. No ROM, player directory or real mod profile is opened.
+- [The restart driver](../tests/lan_native.py) starts a fresh Lua process after each deliberate exit. It interrupts writes to the backup, staging file and main file, after main removal, after writing the new main and after returning from the save. Across two write orders, two restart orders, six saves and three operations there are 432 cases. Three interruptions inside prompts and six during prompt saves bring the total to 441.
+- [The peer test](../tests/lan_peers.py) runs two independent Lua workers with separate roots. A Python relay on loopback drops, duplicates and reorders [receipts](../experiments/lan_receipt.lua). It injects a mismatched fingerprint, withholds the first writer's preparation and restarts that worker after application. A separate run starts with only one preparation. The receipt contains the side, phase and the engine's fingerprint of the agreed terms. The fingerprint detects mismatches and provides no authentication.
+
+These experiments stay outside `book_battlers/`. Both workers know the same synthetic agreement at setup. There is no live peer identification, real offer transport, startup lock on a pending adventure, or recovery from loss of every valid copy of a slot. Process exit with files flushed is different from physical power loss. Keep real rewards and transfers disabled.

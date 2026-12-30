@@ -13,7 +13,8 @@
 - **Invitation build** — `stage4/invitations` at `41d6f3f` adds nearby and player-list challenges and disposable exchanges. Use `Pokequiz-Stage4-41d6f3f.zip` on both devices. Only matching `PQL5` rooms appear.
 
 - **Battle checkpoint** — `stage5/competitive-battles` at `5f6c248` introduced ordered teams, local challenge learning and reward previews with `PQL6`.
-- **Current test build** — `stage8/recovery` at `de449f3` adds host handover, same-session recovery, majority checks, forfeits and XP per original slot. Use `Pokequiz-Battles-de449f3.zip` and [the current guide](LAN_TEST.md). This is `PQL7`. Do not mix builds.
+- **Battle test in progress** — `stage8/recovery` at `de449f3` adds host handover, same-session recovery, majority checks, forfeits and XP per original slot. Use `Pokequiz-Battles-de449f3.zip` and [the current guide](LAN_TEST.md). This is `PQL7`. Do not mix builds.
+- **Follow-up build** — `stage9/native-recovery` at `b6f9f2d` uses `PQL8`. See [new results and limits](#pql8-regression-and-native-restart-results) and the [follow-up checklist](LAN_TEST.md#pql8-follow-up-after-the-current-test).
 
 ## Live Wi-Fi result
 
@@ -133,3 +134,20 @@ The following checks ran on **one Linux machine**, with Lua 5.3, LuaSocket on lo
 1. Record the pending [Stage 4](LAN_TEST_STAGE4.md) results for `41d6f3f` separately.
 2. Install [the battle test](LAN_TEST.md) on both devices. Challenge records Quizdex. Compare parties, cash and previews. Test forfeit, a brief outage, deliberate handover and a two-device split.
 3. Use at least three devices for a majority after abrupt host loss. Reserve eight plus a ninth join attempt for the full hardware matrix. Report actual device and engine versions, turn and outcome. Keep private files out of the report.
+
+## PQL8 regression and native restart results
+
+**30 December 2026.** The installable checkpoint is `b6f9f2d` on `stage9/native-recovery`. All results below used one Linux machine, the same engine revision as the battle tests, synthetic data and Lua 5.3.6. These results do not change any pending device result. Keep PQL7 together until its current run is complete. PQL8 has a different handover packet and is a separate room protocol.
+
+| Area | Automated result |
+| --- | --- |
+| Team copies | Native healing now gives a move with 40 base PP and three PP Ups 61 PP. The original zero-PP move stayed unchanged. The challenge checks a team rules revision before selection. |
+| R6 | [Eight clients](../tests/lan_matches.lua) completed four simultaneous matches in 3, 12, 19 and 10 turns. A second round combined two 3v3 matches, one disposable native trade and two moving explorers with the successor hosting and playing. Save comparisons and separate Quizdex counts passed. |
+| D3 | [Simulated handover](../tests/lan_recovery.lua) reproduced a reset of a missing battler’s grace window when the host changed. With PQL8 the original window held through both planned departure and sudden host loss 48 seconds into the outage. A silent unverified join stayed outside the membership count. A former host regained hosting and advertised the correct term to a new arrival. |
+| Stages 7–8, D4 | [441 native process restarts](DEVELOPMENT.md#disposable-native-restarts) passed on temporary progress files. The worker cancelled a one-sided agreement only on verification. After one application it waited for the matching peer, finished exactly once and rejected replay, changed assets, wrong playthrough and conflicting terms. Prize, zero-prize and trade checks covered both write orders and both restart orders. |
+| Progression | Two 200-unit wins produced 1,400 and 600 from 1,000 each. An injected disconnect verdict awarded the winning side XP and a win with no further wallet changes. The native level increase revived a fainted entrant. A full move list, level evolution, trade evolution, level 100, bench and losing-party checks passed. Interrupted prompts resumed and a completed move replacement survived the next restart. |
+| Separate workers | [12 UDP cases](../tests/lan_peers.py) passed with two independent Lua processes, one local volume each. Both possible first writers were tested for all three operations. Only compact receipts crossed the relay. A restart after a unilateral application and cancellation after unilateral preparation converged despite stale, duplicate, missing and mismatched receipts. |
+
+**Limits.** The independent workers start from known synthetic terms. They do not establish production identity, recovery across physical devices, safe storage under power loss or handling of a restored older backup. They use an isolated event runtime and headless evolution. The existing unprotected native trade control still duplicates a party member at the one-write boundary. The [journal](../experiments/lan_journal.lua) and test transport are excluded from the installable build. XP, records and prizes remain previews. Only Challenge updates a real Quizdex profile during LAN play.
+
+**Next live check.** Finish any in-progress invitation and battle tests on their existing builds, then use the [PQL8 follow-up](LAN_TEST.md#pql8-follow-up-after-the-current-test) on matching devices. Two devices cover PP, leave, rejoin and a new battle. Four or five cover a previous outage during a host change. Keep live transfers disabled.

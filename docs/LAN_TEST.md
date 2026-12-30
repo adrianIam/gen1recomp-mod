@@ -31,6 +31,17 @@ Finish the [Stage 4 checklist](LAN_TEST_STAGE4.md) on the Stage 4 ZIP first. The
 3. From the room menu, have the host choose **Leave room** and confirm. The guest should inherit hosting with its original seat, timer and a new PIN. Rejoin from the first device with the new PIN. Confirm its timer again. Verify a fresh challenge.
 4. In a new match keep one device offline for over 60 seconds. With two devices neither has a majority. Expect the unresolved match to close with no reward. Check Quizdex still has any recorded first answers. Recreate the room as needed. A changed IP, port or game restart cannot recover a running battle.
 
+## PQL8 follow-up after the current test
+
+Keep a room on one build throughout. Finish any ongoing PQL7 test before switching both devices to **Pokequiz-PQL8-b6f9f2d.zip**. Report the build with the result. PQL8 rooms appear only to other PQL8 devices.
+
+1. With two devices, run a 1v1. If available, pick a move with 40 base PP and three PP Ups. The temporary copy should show 61 PP. Check that leaving the battle keeps the adventure party and wallet unchanged. Challenge answers still count in Quizdex.
+2. Have the host choose **Leave room**, then rejoin with the new PIN. Reconfirm the returning seat's timer and start a new challenge.
+3. With four devices, keep the host out of the match. Disconnect one battler from Wi-Fi and keep the game open. About 48 seconds later, have the host choose **Leave room**. The connected battler should remain paused and see a win and XP preview with zero prize roughly 12 seconds later. Record the total elapsed time from Wi-Fi loss.
+4. With five devices, repeat step 3 using abrupt host Wi-Fi loss. Three connected devices retain a majority. Confirm the same deadline and check that a returning host can subsequently host again and accept a new player.
+
+There is no live save interruption test in this ZIP. Keep using the disposable trade samples.
+
 ## Later checks with more devices
 
 - With **three or more** players, remove the host from Wi-Fi during a battle. A strict majority must stay connected. The longest-connected remaining player should take over. Check the **Host** label and timers. Restore the original device within 60 seconds. Its original seat and match should resume as a guest. Try a second run with one player absent for over 60 seconds. The remaining opponent should see a win and XP preview with zero cash.
