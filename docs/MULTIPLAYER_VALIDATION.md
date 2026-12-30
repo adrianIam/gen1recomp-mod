@@ -1,6 +1,6 @@
 # Multiplayer validation and handoff
 
-**Stage 4 needs a [two-device invitation test](LAN_TEST_STAGE4.md).** Stage 3 passed the [two-device map test](#live-map-test). The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
+**Stage 4 [two-device invitation results](LAN_TEST_STAGE4.md) are pending.** The separate [battle and recovery build](LAN_TEST.md) is ready for testing after Stage 4. Stage 3 passed the [two-device map test](#live-map-test). The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
 
 ## Where to resume
 
@@ -11,6 +11,9 @@
 - **Room build** — `stage2/room-timers` at `3c53770` adds numbered seats, host-confirmed timers and background membership. Its `PQL3` rooms are separate from the new map test.
 - **Map build** — `stage3/shared-presence` at `a096bb6` adds movement and facing on the current map. The tested map build used `PQL4`.
 - **Invitation build** — `stage4/invitations` at `41d6f3f` adds nearby and player-list challenges and disposable exchanges. Use `Pokequiz-Stage4-41d6f3f.zip` on both devices. Only matching `PQL5` rooms appear.
+
+- **Battle checkpoint** — `stage5/competitive-battles` at `5f6c248` introduced ordered teams, local challenge learning and reward previews with `PQL6`.
+- **Current test build** — `stage8/recovery` at `de449f3` adds host handover, same-session recovery, majority checks, forfeits and XP per original slot. Use `Pokequiz-Battles-de449f3.zip` and [the current guide](LAN_TEST.md). This is `PQL7`. Do not mix builds.
 
 ## Live Wi-Fi result
 
@@ -27,7 +30,7 @@ This covers the two-device discovery and successful join portion of **R2**. Eigh
 
 ## Live Pair test
 
-The maintainer reported that all checks in the [Stage 1 checklist](LAN_TEST_STAGE1.md) passed without issues. The checklist covered focus, two graded turns through **SYNC 1/2** and **SYNC 2/2**, retries and returning to the same room. The maintainer explicitly confirmed that **testing left Quizdex unchanged**. This verifies isolation for the diagnostic. Persistent multiplayer learning progress is still to be implemented.
+The maintainer reported that all checks in the [Stage 1 checklist](LAN_TEST_STAGE1.md) passed without issues. The checklist covered focus, two graded turns through **SYNC 1/2** and **SYNC 2/2**, retries and returning to the same room. The maintainer explicitly confirmed that **testing left Quizdex unchanged**. This verifies isolation for the diagnostic. Persistent learning applies only to Challenge in the current test build.
 
 The supplied test package was `Pokequiz-Stage1-fdd7896.zip`. Device models, operating systems, engine builds and individual turn values were not reported. The optional second pair remains verified on loopback only.
 
@@ -107,8 +110,26 @@ Tested `41d6f3f` on one Linux machine using Lua 5.3.6, LuaSocket and Gen1Recomp 
 
 The six-digit prize is a proposal for display only. No team is chosen for a competitive battle. Native confirmation and application run on locally reconstructed sample parties with no real game passed to apply. Trade completion events can reach other installed mods. The live checklist uses only Pokequiz. No durable trade, restart ownership, trade evolution or crash recovery is established by these checks.
 
-## Next implementation check
+## Stage 4 handoff at the start of battle work
 
 1. Run [Stage 4 on two devices](LAN_TEST_STAGE4.md). Check both invitation paths, prompt timing, decline, final cancellation and the two disposable exchanges. Compare parties, wallet and Quizdex totals.
 2. Keep full capacity and simultaneous pairs open for hardware validation. Fill all eight seats, try a ninth join and check timer isolation.
-3. Before Stage 5 team and move selection, confirm the [open setup decisions](MULTIPLAYER.md#decisions-still-open) with the maintainer. Keep real trades and payouts disabled until recovery policy and disposable restart tests cover interrupted writes. No host migration or crash recovery is installed.
+3. The maintainer subsequently approved the [team, move, reward and recovery rules](MULTIPLAYER.md#set-up-a-battle). Stage 4 itself has no host migration or crash recovery.
+
+## Battle, recovery and regression results
+
+The following checks ran on **one Linux machine**, with Lua 5.3, LuaSocket on loopback and Gen1Recomp `be8cad3636df7e897daac3a1272b989f97c76e59` fixtures. See the [reproduction commands](DEVELOPMENT.md#local-checks). No game imports, real playthroughs or physical devices were used for these results.
+
+| Work | Evidence | Remaining check |
+| --- | --- | --- |
+| Stages 5 and 6 | [Four concurrent matches](../tests/lan_matches.lua) on eight clients finished after 3 turns in 1v1, 11 in each 3v3 and 19 in 6v6. The playing host lost traffic during a question. A guest took over and the former host returned. Both perspectives agreed on turn codes, outcomes and entrant rewards. Serialized adventure saves stayed identical. | Test real parties, moves, long names, different topics, forced actions, screen focus and final comparisons on devices. |
+| Quiz behaviour | Dropped and repeated packets, KO replacement, a switch between a wrong answer and retry, a timeout with a timer change and separate first-outcome histories passed. The [screen test](../tests/lan_screens.lua) also drove a 1v1 and a confirmed forfeit through the sandbox. | Verify long questions and persistence across actual game restarts. Native links and other installed mods need separate checks. |
+| Stage 7 | Preview checks covered XP rounding, level 100, a fainted entrant, unused slots, draws, zero prize, full or insufficient wallets, connected forfeits and disconnects. The [disposable model](../tests/lan_settlement.lua) covered 84 combinations of operation, completed write count and reload order, including replay and repeat wins. | Native XP prompts, level changes, trade evolution, actual records and durable two-save reconciliation remain disabled or unverified. |
+| Stage 8 | [Simulated partitions](../tests/lan_recovery.lua) verified direct handover, rediscovery, seat reuse, seniority, strict majority, a 2–2 split, return during the grace period and disconnect expiry. A missing reply survived host change while a second pair continued. | Verify real Wi-Fi changes. Keep the same IP, port and game session. Multiple simultaneous host losses, different roster snapshots, asymmetric links and restarts may interrupt a match. The two-turn Pair diagnostic ends on host change. |
+| Stage 9 | All ten Lua suites, syntax and whitespace checks passed. Regression coverage includes 105 paired trials, 96 experimental turns, Quizdex, map interactions, eight loopback seats and ninth rejection. The original unsafe native control still duplicated one party member after either first save and the prize model still diverged by 100. | Keep real transfers off. No release sign-off until the hardware matrix and native recovery checks pass. |
+
+### Next device checks
+
+1. Record the pending [Stage 4](LAN_TEST_STAGE4.md) results for `41d6f3f` separately.
+2. Install [the battle test](LAN_TEST.md) on both devices. Challenge records Quizdex. Compare parties, cash and previews. Test forfeit, a brief outage, deliberate handover and a two-device split.
+3. Use at least three devices for a majority after abrupt host loss. Reserve eight plus a ninth join attempt for the full hardware matrix. Report actual device and engine versions, turn and outcome. Keep private files out of the report.
