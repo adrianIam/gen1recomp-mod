@@ -1,6 +1,6 @@
 # Multiplayer validation and handoff
 
-**Stage 2 passed on two devices.** The [room test](#live-room-test) is complete for two players. Eight-device capacity and the ninth join attempt remain verified on loopback only.
+**Stage 3 needs a [two-device map test](LAN_TEST.md).** The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
 
 ## Where to resume
 
@@ -9,6 +9,7 @@
 - **Diagnostic** — [`prototype/lan-lab` at 5034979](https://github.com/adrianIam/gen1recomp-mod/tree/5034979f387b5f8fc2982e347c8c5efaa09a43d4) adds **START → LAN LAB**. See the [test procedure](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/LAN_TEST.md) and [reproduction commands](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/DEVELOPMENT.md#lan-lab-diagnostic). Its temporary room and fixed test messages are separate from the battle engine.
 - **Paired build** — `stage1/paired-turn` at `fdd7896` adds the [two-turn test](LAN_TEST_STAGE1.md#play-two-turns) with disposable battle copies and local, temporary Quizdex profiles.
 - **Room build** — `stage2/room-timers` at `3c53770` adds numbered seats, host-confirmed timers and background membership. Its `PQL3` rooms are separate from the new map test.
+- **Map build** — `stage3/shared-presence` at `a096bb6` adds movement and facing on the current map. Use `Pokequiz-Stage3-a096bb6.zip` on both devices. The new protocol is `PQL4`.
 
 ## Live Wi-Fi result
 
@@ -76,8 +77,20 @@ Tested `3c53770` on one Linux machine with Lua 5.3.6, LuaSocket and the same pin
 | [Engine sandbox](../tests/lan_screens.lua) | Opening LAN LAB alone created no sockets. A guest joined while the host menu was closed. Both game loops ran 65 simulated seconds with the menus closed. During the first question the host raised the guest timer to 30. The original 10-second timeout stood. The SYNC summaries showed 30/10 then 30/30 on both sides. A timeout while viewing the list, rematch, cancellation and socket cleanup passed. |
 | [Paired engine](../tests/lan_paired.lua) and regression | 105 mirrored trials passed. Two concurrent engine pairs on four local sockets kept their original timers and used the new allowances on fresh questions, wrong-answer retries and timeout retries. Quizdex and the 96 experimental turns passed. The 24 unilateral tie rolls and unsafe trade and prize interruption controls still reproduced. |
 
+## Stage 3 presence results
+
+Tested `a096bb6` on one Linux machine with Lua 5.3.6, LuaSocket and Gen1Recomp `be8cad3636df7e897daac3a1272b989f97c76e59`. The maintainer chose walking avatars without numbers above them. [Reproduction commands](DEVELOPMENT.md#paired-engine-check).
+
+| Exercise | Observed result |
+| --- | --- |
+| R4, [two fixture worlds](../tests/lan_world.lua) | Two in-memory saves with different badge counts and story flags joined over loopback. The pinned controller drew the remote avatar under the graphics stub. Facing, interpolated walking, standing together, walking through each other and a sign interaction passed. Switching maps removed old actors. Reuniting, reopening the room and ending a session left no duplicates. The host's serialized save was unchanged across a guest map change and again across guest departure. |
+| [Eight local sockets](../tests/lan_udp.lua) and [simulated traffic](../tests/lan_lab.lua) | Each participant saw the other seven. Splitting the room between two maps produced only same-map views, including among guests away from the host. A replacement did not inherit a position. Lost updates recovered. Duplicate, malformed, wrong-sender and previous-visit packets were ignored. Dropping movement traffic hid old positions while room heartbeats continued. |
+| Regression | The sandbox loaded the mod and kept positions current with the room screens open and closed. Quizdex, PIN, timer and concurrent pair tests passed. The 96 experimental turns and 105 paired trials still passed. The interrupted trade and prize controls still demonstrated unsafe writes. |
+
+This is headless evidence. Physical Wi-Fi latency, smoothness and actual display quality still need the [map checklist](LAN_TEST.md). Distinct map IDs are separate even at connected edges. The local walking renderer is used for all remote movement. The host receives every player's plaintext location. No trainer identity, badges or story data are needed.
+
 ## Next implementation check
 
-1. Start Stage 3 with R4. Check that two players can see each other, walk through one another, change maps and disconnect without affecting local story progress.
-2. To complete the capacity check, use eight physical devices including the playing host, attempt a ninth join and verify that changing one timer leaves the other seven alone. Simultaneous pairs on hardware are still unverified.
-3. Shared movement is Stage 3. The room currently carries no map positions. Before implementing team or move selection, confirm the [open decisions](MULTIPLAYER.md#decisions-still-open). The 60-second lab expiry removes a seat and awards nothing. Host migration, durable reconnects and settlement remain future work. Keep real trades and payouts disabled pending recovery policy and disposable restart tests.
+1. Run [Stage 3 on two devices](LAN_TEST.md) and record movement, interaction with local objects, map transitions, leaving and rejoining. Check local story progress independently on both saves.
+2. Keep the full-capacity check open. Fill all eight seats on hardware, reject a ninth join and verify timer isolation. Simultaneous pairs on hardware are also unverified.
+3. Stage 4 covers nearby and player-list invitations and trading. Confirm any unresolved interaction and recovery rules before implementing them. Keep real trades and payouts disabled pending recovery policy and disposable restart tests. The lab still has no crash recovery or host migration.
