@@ -29,6 +29,32 @@ function World.sample(game,room)
   room:sample()
 end
 
+-- Only open a prompt on an idle field, after the engine has had the
+-- current input and its chance to start a local interaction or script.
+function World.prompt(game,view)
+  local ow=game.stack:top()
+  if not ow or not ow.isOverworld or not ow.map or not ow.player or
+    ow.player.moving or ow.player.inputLocked or ow.playerHidden or
+    ow.transitioning or ow.engaging or ow.emote or ow.fishing or ow.flyAnim or
+    ow.flyArrive or ow.teleportOut or ow.spinArrive or ow.holeFall or ow.holeArrive or
+    ow.cutAnim or ow.healAnim or ow.pikaHop or ow._modScriptLock or
+    (ow.hopLand or 0)>0 or (ow.poisonFlash or 0)>0 or (ow.dustAnim and ow.dustAnim.boulder) or
+    (ow.runner and ow.runner:isRunning()) or #(ow.scriptMoves or {})>0 or
+    #(ow.pendingScripts or {})>0 then return end
+  local r,tap=view.room,view.tap
+  if r.quiet or r.pair or r.command then return end
+  if r.invitation then return {} end
+  if not tap or tap.mapId~=ow.map.id or not view.actors then return end
+  local target
+  for slot,actor in pairs(view.actors) do
+    if actor.cellX==tap.x and actor.cellY==tap.y then
+      if target then return {multiple=true} end
+      target=slot
+    end
+  end
+  if target then return {target=target,revision=r.revision} end
+end
+
 function Actor:pose()
   return self.player.sprite,self.px,self.py,self.facing,self.phase,self.flip,false
 end

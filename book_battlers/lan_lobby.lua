@@ -1,7 +1,7 @@
 -- Room controls shared by the lobby and the in-pair START overlay.
 local Lobby={}
 Lobby.__index=Lobby
-local labels={C="Joining",L="Lost",R="Ready",W="Waiting",P="Paired"}
+local labels={C="Joining",L="Lost",R="Ready",W="Waiting",P="Paired",I="Busy"}
 
 function Lobby.new(room)
   return setmetatable({room=room,host=room.mode=="host",choice=1,slot=room.slot},Lobby)
@@ -19,7 +19,7 @@ function Lobby:players()
   if not self.room.slots[self.slot] then self.slot=self.room.slot end
 end
 
-function Lobby:controls(hit)
+function Lobby:controls(hit,quiz)
   local r=self.room
   if self.page=="leave" then
     if hit("b") then self.page=nil
@@ -49,6 +49,8 @@ function Lobby:controls(hit)
     elseif hit("up") or hit("down") then
       self.notice=nil
       step(self,hit("up") and -1 or 1)
+    elseif not quiz and self.slot~=r.slot and (hit("select") or (not self.host and hit("a"))) then
+      return "invite"
     elseif hit("a") and self.host then
       self.page,self.peer,self.notice="edit",r.slots[self.slot],nil
       self.seconds=self.peer.seconds or r.roster.default
@@ -110,9 +112,14 @@ function Lobby:draw(ui,quiz)
       local who="#"..p.slot..(p.slot==1 and " Host" or p.slot==r.slot and " You" or "")
       option(18+18*(j-first),who.." "..state,j==index,p.seconds and (p.seconds.."s") or "--")
     end
-    line(110,countdown or self.notice or (self.host and "-- needs a timer" or "Host controls timers"),
-      countdown and ui.coral or ui.mint)
-    line(128,self.host and "A Edit   B Back" or "Up/down   B Back",ui.sun)
+    local hint=self.host and "-- needs a timer" or "Host controls timers"
+    local footer=self.host and "A Edit   B Back" or "Up/down   B Back"
+    if not quiz and self.slot~=r.slot then
+      hint="SELECT Invite #"..self.slot
+      if not self.host then footer="A Invite   B Back" end
+    end
+    line(110,countdown or self.notice or hint,countdown and ui.coral or ui.mint)
+    line(128,footer,ui.sun)
   else
     row(1,"ROOM "..r.room..(self.host and "   PIN "..r.pin or ""),ui.mint)
     line(19,"Players "..(1+r.joined).."/8    You #"..r.slot)

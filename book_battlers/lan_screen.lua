@@ -1,18 +1,31 @@
 -- Opt-in room, with background service only after the user returns to play.
-return function(mod,view,Lab,random,Quiz,Lobby,sessions)
+return function(mod,view,Lab,random,Quiz,Lobby,sessions,Requests)
   local id="PokequizLanLab"
   local ui=view.ui
   local ink,paper={.10,.14,.24},{1,.985,.91}
   local mint,sun,coral={.74,.94,.82},{1,.83,.37},{1,.55,.48}
   local idle={wasPressed=function() return false end}
   local total=Lab.checks
-  mod.content.screens:register(id,{new=function(game)
+  sessions.open=function(game,entry) mod.ui.push(game,id,entry) end
+  mod.content.screens:register(id,{new=function(game,entry)
     local s={isOpaque=true,choice=1,index=1}
     local lab,problem=sessions.resume(game)
-    local lobby,quiz
-    if lab then
+    local lobby,quiz,requests
+    local function joined()
       lobby=Lobby.new(lab)
+      requests=Requests.new(lab,game.data)
+    end
+    if lab then
+      joined()
+      if entry and entry.target then requests:start(entry.target,entry.revision) end
+      if entry and entry.multiple then lobby:players() end
+      if lab.invitation then requests:controls(function() return false end) end
       s.choice=lobby.host and 1 or 2
+    end
+    local function hide()
+      sessions.hide(game,lab)
+      lab,lobby,requests=nil,nil,nil
+      game.stack:pop()
     end
     local function endQuiz()
       if quiz then
@@ -24,14 +37,14 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
     local function stop()
       endQuiz()
       if lab then lab:close(); lab=nil end
-      s.room,s.pin,lobby=nil,nil,nil
+      s.room,s.pin,lobby,requests,entry=nil,nil,nil,nil,nil
     end
     local function start()
       -- A separate generator keeps this throwaway code out of battle and deck RNG.
       local roll=random(math.floor(love.timer.getTime()*1000000)+os.time())
       lab,problem=Lab.open(s.choice==1,{roll=roll})
       s.index=1
-      if lab and lab.mode=="host" then lobby=Lobby.new(lab) end
+      if lab and lab.mode=="host" then joined() end
     end
     local function controls(dt)
       local input=game.input
@@ -57,7 +70,9 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
         for i,r in ipairs(lab.rooms) do if r==focused then s.index=i end end
       end
       if lab.error then problem=lab.error; stop(); return end
-      if not lobby and lab.mode=="pass" then lobby=Lobby.new(lab) end
+      if not lobby and lab.mode=="pass" then joined() end
+      -- An invitation may win a race against an unacknowledged ready packet.
+      if quiz and lab.invitation and not quiz.pair.side then endQuiz() end
       if quiz then
         local pair=quiz.pair
         -- START never pauses a running countdown. The overlay consumes
@@ -68,7 +83,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
           quiz:update(idle,dt)
         elseif lobby.page then
           quiz:update(idle,dt)
-          lobby:controls(hit)
+          lobby:controls(hit,true)
         elseif hit("start") and not pair.error and (not pair.side or quiz.turn==pair.turn) then
           quiz:update(idle,dt)
           lobby:players()
@@ -77,12 +92,16 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
         return
       end
       if lobby then
+        if requests:active() and lobby.page~="edit" and lobby.page~="leave" then
+          requests:controls(hit)
+          if entry and not requests:active() then hide() end
+          return
+        end
+        if entry and not entry.multiple then hide();return end
         local action=lobby:controls(hit)
         if action=="close" then stop()
-        elseif action=="hide" then
-          sessions.hide(game,lab)
-          lab,lobby=nil,nil
-          game.stack:pop()
+        elseif action=="invite" then requests:start(lobby.slot,lab.revision)
+        elseif action=="hide" then hide()
         elseif action=="play" then
           quiz=Quiz.new(game.data,assert(lab:play()))
         end
@@ -163,6 +182,9 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
     end
     local function draw()
       ui.box(0,0,160,144,ink)
+      if requests and requests:active() and not quiz and lobby.page~="edit" and lobby.page~="leave" then
+        return requests:draw(panel)
+      end
       if lobby and (not quiz or lobby.page) then return lobby:draw(panel,quiz) end
       if not quiz or not (quiz.clock or quiz.reader) then line(2,"POKEQUIZ  /  LAN LAB",sun) end
       local footer="B  Back"
@@ -188,7 +210,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions)
         option(41,"Join a room",s.choice==2)
         line(66,"Trusted Wi-Fi only.",mint)
         line(82,"Shares map position.")
-        line(98,"No trades or rewards.")
+        line(98,"Test trades only.")
         footer="A  Select    B  Exit"
       elseif quiz then return drawQuiz()
       elseif s.room then

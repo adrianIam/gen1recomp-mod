@@ -5,12 +5,13 @@ and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
 with your own supported Red, Blue or Yellow game already imported. No game,
 ROM, sprites, music, saved progress or network services are included.
 
-LAN LAB   |   STAGE 3 MAP TEST
+LAN LAB   |   STAGE 4 INVITATION TEST
 
 Use the same test build on devices on the same trusted private Wi-Fi.
 Back up your mod and saves and use spare profiles. Enable local network
-access for the game. Open START > LAN LAB. Choose Host a room on one
-device and Join a room on the others. Match the ROOM number and press A.
+access for the game. Disable unrelated mods for this test.
+Open START > LAN LAB. Choose Host a room on one device and
+Join a room on the others. Match the ROOM number and press A.
 Use Left/Right to move between PIN digits and Up/Down to change the digit
 in brackets. Press A. PASS 8/8 means the connection checks passed.
 
@@ -23,6 +24,29 @@ use the walking appearance even while riding or surfing.
 
 Reopen START > LAN LAB to see the room. Choose Leave room or Close room
 and confirm to disconnect. Closing the host room ends it for everyone.
+
+INVITATIONS AND TEST TRADES
+
+Face a player on the next square and press A. Local signs, NPCs and
+other game interactions take priority. To invite someone on any map,
+open LAN LAB > Players & timers, highlight their seat and press SELECT.
+The host can still use A to edit a timer. Incoming requests wait through
+battles, dialogue and cutscenes. Select Accept or Decline with Up/Down
+and A. B declines. The sender can press B to cancel.
+
+Challenge tests the agreed terms only. Choose 1v1, 3v3 or 6v6. Left and
+Right move between prize digits. Up and Down change the bracketed digit.
+A sends. Accepting shows the format and prize on both devices. No battle
+starts and no money moves.
+
+Trade test uses two disposable samples per player. Accept the invitation,
+then each choose a sample. Check Give and Get. Cancel is selected first.
+Select Confirm trade on BOTH devices to swap. If either cancels before
+both confirm, neither sample changes hands. Press A on both results to
+finish. The samples are discarded. Normal parties remain untouched.
+The native trade session can notify other mods of a test exchange.
+
+PAIR TEST AND TIMERS
 
 Only Pair test requires timers. You can explore as soon as you join.
 Look for > on the selected action or player. Each player has a number.
@@ -42,9 +66,10 @@ that turn. Press A on both devices to advance or return to the room.
 
 The host receives each guest's map ID, position and facing, including
 while menus are open. Players on the same map receive each other's
-positions and facing. This data, the PIN, seat numbers, timers, grades
-and test messages travel unencrypted. Names, saves, questions, answer
-choices and learner histories stay local.
+positions and facing. This data, the PIN, seat numbers, timers, grades,
+invitation terms, picks and confirmations travel unencrypted. Names,
+saves, questions, answer choices and learner histories stay local.
+
 The two-turn test uses disposable level-50 teams with a fixed move.
 It awards no XP or prizes and does not change your real team or Quizdex.
 Normal solo play still counts. To restore the previous version, close the

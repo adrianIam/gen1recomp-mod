@@ -10,6 +10,7 @@ data:load()
 require("src.core.Input"):init()
 require("src.render.Font").load(data)
 data.pokemon.ONIX=data.pokemon.FIXMON_A
+data.pokemon.RATTATA=data.pokemon.FIXMON_B
 data.moves.TACKLE=data.moves.FIX_TACKLE
 local Runtime=require("src.mods.Runtime")
 Runtime.install(require("src.mods.Events").new(),require("src.mods.Hooks").new(),{})
@@ -36,6 +37,7 @@ package.loaded.socket={udp4=function()
   return {setsockname=bind,close=function() closed=closed+1;u:close() end,
     settimeout=function() return u:settimeout(0) end,setoption=function() return 1 end,
     sendto=function(_,msg,_,port)
+      assert(#msg<=120 and not msg:find("PRIVATE") and not msg:find("FIXMON"))
       return u:sendto(msg,"127.0.0.1",port==47683 and hostPort or port)
     end,
     receivefrom=function(_,len)
@@ -46,6 +48,7 @@ package.loaded.socket={udp4=function()
 end}
 local screens={}
 local mod={id="book_battlers",events=Runtime.events,hooks=Runtime.hooks,
+  ui={push=function(game,id,entry) game.stack:push(screens[id].new(game,entry)) end},
   log={warn=function(_,...) error(string.format(...)) end},
   options={define=function() end,get=function() return nil end},
   content={screens={register=function(_,id,obj) screens[id]=obj end}}}
@@ -59,16 +62,29 @@ local Sandbox=require("src.mods.Sandbox")
 local env=Sandbox.envFor({modId=mod.id,permissions={engine_internals=true,network=true}})
 assert(Sandbox.compile(mod:read("main.lua"),"@main.lua",env))()(mod)
 local function screen(x)
-  local key
+  local key,openedLab
   local stack=setmetatable({},{__index=require("src.core.StateStack")})
   stack:init()
   local player={px=x,py=48,facing="up",sprite={}}
   local ow={isOverworld=true,map={id="FIX_TOWN",widthCells=20,heightCells=18},
     player=player,entities={player}}
+  function ow:update()
+    if key=="a" then
+      Runtime.emit("world.interacted",{mapId=self.map.id,x=x==32 and 3 or 2,y=3,kind=self.kind or "none"})
+    end
+  end
   stack:push(ow)
-  local game={data=data,stack=stack,input={wasPressed=function(_,k) return key==k end}}
+  -- Keep an unrelated synthetic playthrough behind each screen so any
+  -- accidental access to the live save or write path fails this test.
+  local save={player={name="PRIVATE_"..x},money=700+x,flags={localOnly=true},
+    party={{species="FIXMON_C",level=x,hp=12}},quizdex={answers=4}}
+  local encode=require("src.core.SaveSerializer").encode
+  local before=encode(save)
+  local game={data=data,stack=stack,save=save,input={wasPressed=function(_,k) return key==k end},
+    writeSave=function()error("unexpected live save") end}
   return function(k)
-    if stack:top()==ow and k~="background" then
+    if stack:top()==ow and (not openedLab or k=="open") then
+      openedLab=true
       stack:push(screens.PokequizLanLab.new(game))
     end
     key=k
@@ -78,7 +94,7 @@ local function screen(x)
       runs=runs+1
       stack:update(dt)
     end,game,1/60)
-    assert(runs==1 and not game.save and not game.linkNet and #Runtime.errors==0)
+    assert(runs==1 and game.save==save and encode(save)==before and not game.linkNet and #Runtime.errors==0)
     lines={}
     stack:draw()
     return table.concat(lines,"|")
@@ -126,9 +142,93 @@ for _=1,130 do
   h("background");g("background")
 end
 assert(#hMap.entities==2 and #gMap.entities==2 and gMap.entities[2].px==32)
+-- A sign or an NPC gets first use of A. A challenge on a free square
+-- waits through scripted input before the recipient sees the terms.
+local trades={}
+Runtime.events:on("trade.completed",function(e) trades[#trades+1]=e end)
+hMap.kind="sign";assert(h("a")=="")
+hMap.kind="npc";assert(h("a")=="")
+hMap.kind=nil
+assert(h("a"):find("Invite player #2"))
+assert(h("a"):find(">|1v1",1,true))
+assert(h("down"):find(">|3v3",1,true))
+assert(h("a"):find("00000[0]",1,true))
+h("left");h("left")
+assert(h("up"):find("000[1]00",1,true))
+gMap.engaging=true
+h("a")
+for i=1,30 do
+  clock=clock+1/60
+  h()
+  assert(g()=="")
+end
+gMap.engaging=false
+local function dismiss()
+  h("a");g("a")
+  for i=1,20 do clock=clock+1/60;h();g() end
+end
+local a1,b1=wait("Waiting for reply",">|Decline")
+assert(a1:find("3v3 Prize 100") and b1:find("3v3 Prize 100"))
+g("a")
+wait("Invite declined")
+dismiss()
+assert(h()=="" and g()=="")
+-- Re-invite from the map and fully exchange two disposable test picks.
+local function offers(cancel)
+  wait("Choose a test offer")
+  h("a");g("down");g("a")
+  local x,y=wait(">|Cancel","Give RATTATA")
+  assert(x:find("Give ONIX Lv11") and x:find("Get RATTATA Lv22"))
+  assert(y:find("Get ONIX Lv11") and y:find(">|Cancel",1,true))
+  local before=#trades
+  h("down");h("a")
+  wait("Waiting for #2",">|Cancel")
+  assert(#trades==before)
+  if cancel then
+    g("b")
+    wait("Cancelled")
+    assert(#trades==before)
+  else
+    g("down");g("a")
+    local ls,rs=wait("Test trade complete")
+    assert(ls:find("Got RATTATA Lv22") and rs:find("Got ONIX Lv11"))
+    assert(#trades==before+2)
+    assert(trades[before+1].sent.otId==trades[before+2].received.otId)
+    assert(trades[before+2].sent.otId==trades[before+1].received.otId)
+  end
+  dismiss()
+end
+g("a");g("down");g("a")
+wait("Accept invitation?","Waiting for reply")
+h("down");h("a")
+offers(false)
+assert(h()=="" and g()=="")
+-- A player-list invitation also works across different maps.
+gMap.map.id="FIX_ROUTE"
 assert(h("open"):find("Verified 1/1") and g("open"):find("ROOM "..room))
 assert(opened==2 and closed==0 and #hMap.entities==1 and #gMap.entities==1)
 assert(h("a"):find(">|#1 Host Pending",1,true))
+assert(h("down"):find("SELECT Invite"))
+assert(h("select"):find("Invite player #2"))
+h("down");h("a")
+wait("Waiting for reply","Accept invitation?")
+g("down");g("a")
+offers(true)
+h("select");h("down");h("a")
+wait("Waiting for reply","Accept invitation?")
+g("down");g("a")
+offers(false)
+assert(#trades==4)
+-- A guest can send a zero-prize challenge from the list before timers.
+g("a");g("up")
+assert(g("a"):find("Invite player #1"))
+g("a");g("up");g("a");g("a")
+wait("6v6 Prize 0","Waiting for reply")
+h("down");h("a")
+wait("Terms accepted")
+dismiss()
+g("b");h("up")
+assert(h():find(">|#1 Host Pending",1,true))
 h("a");h("up");h("up")
 assert(h("a"):find("#1 set to 30s"))
 h("down");h("a")
@@ -185,4 +285,4 @@ h("down");h("a");h("down");h("a")
 assert(h():find(">|Host a room",1,true))
 assert(#hMap.entities==1 and #gMap.entities==1)
 assert(closed==opened and not Runtime.wantsHook("battle.turn_order"))
-print("Sandbox screens passed: opt-in sockets, background join, timer changes, retries, exit and cleanup")
+print("Sandbox screens passed: nearby and list invitations, delayed prompts, test trades, timers, retries and cleanup")

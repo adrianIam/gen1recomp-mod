@@ -3,7 +3,7 @@ local socket=require("socket")
 local random=dofile("book_battlers/questions.lua").random
 local turns=dofile("book_battlers/lan_turn.lua")
 local Lab=dofile("book_battlers/lan_lab.lua")(turns,dofile("book_battlers/lan_pair.lua"),
-  dofile("book_battlers/lan_roster.lua"),dofile("book_battlers/lan_presence.lua"))
+  dofile("book_battlers/lan_roster.lua"),dofile("book_battlers/lan_presence.lua"),dofile("book_battlers/lan_invite.lua"))
 local loops={}
 local now=0
 local function open(host,port)
@@ -118,6 +118,7 @@ for i,r in ipairs(seats) do r:sample("FIX_TOWN",16*i,16,"right") end
 untilTrue(sameViews)
 for i=5,8 do seats[i]:sample("FIX_ROUTE",16*i,32,"left") end
 untilTrue(sameViews)
+local oldRev=seats[2].revision
 local old=host.slots[4]
 seats[4]:close()
 untilTrue(function()return host.joined==6 and host.verified==6 end)
@@ -137,6 +138,51 @@ expected[4]=12
 assert(host:setTimer(host.slots[4],12))
 checkTimers()
 
+-- A menu aimed at the old occupant cannot address the replacement.
+local function is(r,phase)
+  return not r.command and r.invitation and r.invitation.phase==phase
+end
+local function dismiss(...)
+  local list={...}
+  for _,r in ipairs(list) do assert(r:respond("back")) end
+  untilTrue(function()
+    for _,r in ipairs(list) do if r.command or r.invitation then return false end end
+    return true
+  end)
+end
+assert(seats[2]:invite(4,oldRev,0,0))
+untilTrue(function()return is(seats[2],"busy") end)
+assert(not again.invitation)
+dismiss(seats[2])
+-- A guest pair trades independently of the host's challenge. A third
+-- request cannot take an occupied seat, including a seat waiting to pair.
+local x,y=seats[3],seats[4]
+assert(x:invite(4,x.revision,0,0) and host:invite(2,host.revision,3,1234))
+untilTrue(function()return is(y,"offered") and is(seats[2],"offered") end)
+assert(not x:play() and not y:play() and not host:play())
+assert(seats[5]:invite(3,seats[5].revision,6,12))
+untilTrue(function()return is(seats[5],"busy") end)
+dismiss(seats[5])
+assert(y:respond("accept") and seats[2]:respond("accept"))
+untilTrue(function()return is(x,"pick") and is(y,"pick") and is(host,"agreed") and is(seats[2],"agreed") end)
+assert(x.invitation.other==4 and host.invitation.cash==1234 and seats[2].invitation.size==3)
+dismiss(host,seats[2])
+assert(host:play())
+untilTrue(function()return host.waiting end)
+assert(seats[2]:invite(1,seats[2].revision,0,0))
+untilTrue(function()return is(seats[2],"busy") end)
+dismiss(seats[2])
+assert(seats[6]:play())
+untilTrue(function()return host.pair.side and seats[6].pair.side end)
+assert(x:respond("pick2") and y:respond("pick1"))
+untilTrue(function()return is(x,"confirm") and is(y,"confirm") end)
+assert(x:respond("yes") and y:respond("yes"))
+untilTrue(function()return is(x,"swapped") and is(y,"swapped") end)
+assert(x.invitation.picks[2]==1 and y.invitation.picks[1]==2)
+assert(host.pair.id==seats[6].pair.id and not host.invitation)
+dismiss(x,y)
+host:cancel();seats[6]:cancel()
+untilTrue(function()return not host.pair and not seats[6].pair end)
 -- Four simultaneous channels. Pair order deliberately differs from seat
 -- order. Only seat 4 gets a new allowance, starting on its retry.
 local order={8,2,3,1,7,6,5,4}
@@ -187,7 +233,20 @@ untilTrue(function()
   return host.verified==7
 end)
 checkTimers()
+-- Lose the second device after only the first confirmation.
+assert(x:invite(4,x.revision,0,0))
+untilTrue(function()return is(y,"offered") end)
+assert(y:respond("accept"))
+untilTrue(function()return is(x,"pick") and is(y,"pick") end)
+assert(x:respond("pick1") and y:respond("pick1"))
+untilTrue(function()return is(x,"confirm") and is(y,"confirm") end)
+assert(x:respond("yes"))
+untilTrue(function()return is(x,"confirm") and x.invitation.confirmed[1] end)
+y:close()
+untilTrue(function()return is(x,"left") end)
+dismiss(x)
+assert(host.verified==6)
 for i=#loops,1,-1 do loops[i]:close() end
 local reopened=open(true,tonumber(port))
 reopened:close()
-print("UDP loopback passed: discovery, PIN, eight rosters and filtered map views, ninth rejection, rejoin, four pairs, isolated timers and port release")
+print("UDP loopback passed: discovery, PIN, eight rosters and filtered map views, ninth rejection, rejoin, parallel invitations, interrupted trade, four pairs, isolated timers and port release")

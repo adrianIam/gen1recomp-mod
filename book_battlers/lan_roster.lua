@@ -12,7 +12,7 @@ end
 function R.add(room,peer)
   for i=2,R.capacity do
     if not room.slots[i] then
-      peer.slot=i
+      peer.slot,peer.admitted=i,room.revision+1
       room.slots[i]=peer
       return true
     end
@@ -33,6 +33,7 @@ end
 local function status(room,p,now)
   if p.last and now-p.last>=4 then return "L" end
   if not p.verified then return "C" end
+  if p.offer then return "I" end
   if p.match then return "P" end
   if room.waiting==p then return "W" end
   return "R"
@@ -74,7 +75,7 @@ function R.accept(room,tail)
   for i=1,R.capacity do
     local value=body:sub(i*3-2,i*3)
     if value~="-00" then
-      local state,t=value:match("^([LCPWR])(%d%d)$")
+      local state,t=value:match("^([LCPWRI])(%d%d)$")
       if not state or (t=="00" and (state=="P" or state=="W")) then return end
       seats[i]={slot=i,status=state,seconds=t~="00" and tonumber(t) or nil}
       count=count+1

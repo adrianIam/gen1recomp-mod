@@ -14,7 +14,11 @@ Players see each other on the same map as walking avatars without names or seat 
 
 ## Challenge or trade
 
-Both actions are available by interacting with a nearby player or selecting a connected player from the player list. Independent pairs can battle and trade concurrently, including while the host is playing. Other players can keep exploring.
+Face a nearby player and press **A** to open the invitation menu. Local signs, NPCs and other local actions take priority. Both challenges and trades are also available by selecting a connected player from the room list. Show **Accept** and **Decline** when the recipient is free on the map or in LAN LAB. Wait for battles, dialogue and cutscenes to finish.
+
+The [Stage 4 test](LAN_TEST.md) uses disposable parties only. Keep real trades disabled until recovery is proven. Accepting a trade invitation lets both players choose what to offer. Each must then confirm the specific exchange.
+
+Independent pairs can battle and trade concurrently, including while the host is playing. Other players can keep exploring.
 
 - **Battle.** The challenger proposes 1v1, 3v3 or 6v6 and an amount of in-game money. The opponent can accept or decline those terms. A zero-prize friendly battle still awards full XP and Quizdex progress.
 - **Trade.** Both trainers must confirm the exchange. Trading is always available without host approval. A trade exchanges actual Pokémon between saves. The temporary level and restoration rules below apply only to battles.

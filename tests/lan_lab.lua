@@ -2,7 +2,7 @@
 local T=dofile("book_battlers/lan_turn.lua")
 local Pair=dofile("book_battlers/lan_pair.lua")
 local Lab=dofile("book_battlers/lan_lab.lua")(T,Pair,dofile("book_battlers/lan_roster.lua"),
-  dofile("book_battlers/lan_presence.lua"))
+  dofile("book_battlers/lan_presence.lua"),dofile("book_battlers/lan_invite.lua"))
 local roll=dofile("book_battlers/questions.lua").random(4321)
 local reverse={host="guest",guest="host",tie="tie",none="none"}
 for _,c in ipairs(T.cases) do
@@ -32,8 +32,8 @@ function socket.udp()
   end
   function u:sendto(data,ip,port)
     assert(not self.closed and #data<=120)
-    local op=data:match("^PQL4 (%a+)")
-    if ip=="255.255.255.255" then assert(data=="PQL4 find") end
+    local op=data:match("^PQL5 (%a+)")
+    if ip=="255.255.255.255" then assert(data=="PQL5 find") end
     if drop[op] then drop[op]=nil;return 1 end
     for _,dest in ipairs(devices) do
       if not dest.closed and dest.port==port and (ip==dest.ip or ip=="255.255.255.255") then
@@ -64,13 +64,13 @@ local tag=host.room.." "..guest.attempt
 local function inject(message,ip)
   table.insert(host.udp.inbox,{message,ip or guest.udp.ip,guest.udp.port})
 end
-inject("PQL4 ack "..tag)
-inject("PQL4 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
-inject("PQL4 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
-inject("PQL4 leave "..tag,"192.168.1.77")
-inject("PQL4 leave "..host.room.." 000000")
-inject("PQL4 leave "..tag..string.rep(" ",121))
-inject("PQL4 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
+inject("PQL5 ack "..tag)
+inject("PQL5 result "..tag.." 8 "..T.cases[8][2].wire.." tie")
+inject("PQL5 result "..tag.." 1 "..T.cases[1][2].wire.." guest")
+inject("PQL5 leave "..tag,"192.168.1.77")
+inject("PQL5 leave "..host.room.." 000000")
+inject("PQL5 leave "..tag..string.rep(" ",121))
+inject("PQL5 join "..host.room.." 222222 "..host.pin,"203.0.113.55")
 host:update()
 assert(host.joined==1 and host.verified==0)
 tick(100)
@@ -85,11 +85,11 @@ assert(host.verified==1 and not guest.quiet)
 -- cancellation use the same socket as the room heartbeats.
 assert(host.slot==1 and guest.slot==2)
 assert(not host:play() and not guest:play())
-inject("PQL4 play "..tag.." 1 ready")
+inject("PQL5 play "..tag.." 1 ready")
 tick(2)
 assert(not host.waiting)
 local function rosterMessage(rev,body,slot)
-  return "PQL4 done "..tag.." "..(slot or 2).." "..rev.." "..body
+  return "PQL5 done "..tag.." "..(slot or 2).." "..rev.." "..body
 end
 local before=rosterMessage(host.revision,host.snapshot)
 assert(host:setTimer(host.seat,30) and host:setTimer(host.slots[2],5))
@@ -110,7 +110,7 @@ toGuest(rosterMessage(rev+1,"R30P00"..string.rep("-00",6)))
 toGuest(rosterMessage(rev+1,host.snapshot,3))
 toGuest(rosterMessage(rev+1,changed),"192.168.1.200")
 toGuest((rosterMessage(rev+1,changed):gsub(" "..guest.attempt.." "," 123456 ")))
-inject("PQL4 timer "..tag.." 2 30")
+inject("PQL5 timer "..tag.." 2 30")
 tick(3)
 assert(guest.revision==rev and guest.slots[2].seconds==5 and host.slots[2].seconds==5)
 -- The field is independent of the timer snapshot. Neither a lost report
@@ -122,7 +122,7 @@ tick(28)
 assert(host.nearby[2].x==80 and guest.nearby[1].x==40 and not next(drop))
 local previous=guest.fieldSeq
 local function field(seq,revision,visit,poses)
-  return "PQL4 field "..tag.." "..seq.." "..revision.." "..visit.." "..poses
+  return "PQL5 field "..tag.." "..seq.." "..revision.." "..visit.." "..poses
 end
 local saved=field(previous,rev,guest.visit,"1028040R")
 duplicate.move,duplicate.field=true,true
@@ -137,7 +137,7 @@ for _,bad in ipairs({"1028040X","1028040R1028040R","3028040R","2028040R","A02804
 end
 toGuest(field(seq+9,rev+1,guest.visit,"-"))
 toGuest(field(seq+9,rev,guest.visit,"-"),"192.168.1.200")
-local move="PQL4 move "..tag.." "
+local move="PQL5 move "..tag.." "
 inject(move.."1 1 FIX_TOWN 050060D")
 inject(move.."999 1 ANOTHER_MAP 000000L")
 inject(move.."999 1 FIX_TOWN 000000Z")
@@ -163,6 +163,58 @@ guest:sample()
 tick(3)
 assert(not host.nearby[2])
 assert(guest.revision==rev and guest.slots[2].seconds==5)
+-- Invite commands carry a sequence and bind every vote to one offer.
+-- Delayed packets must neither open an old request nor accept a new one.
+drop.request,drop.notice=true,true
+duplicate.request,duplicate.notice=true,true
+assert(guest:invite(1,guest.revision,6,999999))
+local sent="PQL5 request "..tag..guest.command
+tick(24)
+assert(not guest.command and host.invitation.phase=="offered" and not next(drop))
+assert(guest.invitation.size==6 and host.invitation.cash==999999)
+local oldId=host.invitation.id
+assert(not host:play() and not guest:play())
+assert(host:respond("decline"))
+tick(3)
+assert(guest.invitation.phase=="declined")
+assert(guest:respond("back") and host:respond("back"))
+tick(5)
+assert(not guest.invitation and not host.invitation)
+inject(sent)
+tick(4)
+assert(not guest.invitation and not host.invitation)
+assert(host:invite(2,host.revision,0,0))
+tick(5)
+assert(guest.invitation.id~=oldId and guest.invitation.side==2)
+local request="PQL5 request "..tag.." "..(guest.cmd+1).." "
+inject(request.."accept "..guest.invitation.id,"192.168.1.125")
+inject(request.."accept "..guest.invitation.id..string.rep(" ",121))
+local bad="PQL5 notice "..tag.." "..(guest.note+1).." "..guest.cmd.." "
+toGuest(bad..guest.invitation.id.." 2 1 0 0 swapped 1 2 1 0")
+toGuest(bad.."idle","192.168.1.125")
+tick(3)
+assert(host.invitation.phase=="offered" and guest.invitation.phase=="offered")
+-- Even with a current sequence a response to the previous ID is inert.
+assert(guest:respond("accept"))
+local accept=guest.command
+guest.command=accept:gsub("accept %d+$","accept "..oldId)
+tick(5)
+assert(host.invitation.phase=="offered" and guest.invitation.phase=="offered")
+assert(guest:respond("accept"))
+tick(5)
+assert(host.invitation.phase=="pick")
+assert(host:respond("pick2") and guest:respond("pick1"))
+tick(5)
+assert(host.invitation.phase=="confirm" and guest.invitation.phase=="confirm")
+assert(host:respond("pick1") and guest:respond("yes"))
+tick(5)
+assert(host.invitation.phase=="confirm" and guest.invitation.picks[1]==2)
+assert(host:respond("cancel"))
+tick(5)
+assert(host.invitation.phase=="cancelled" and guest.invitation.phase=="cancelled")
+assert(host:respond("back") and guest:respond("back"))
+tick(5)
+assert(not guest.invitation and not host.invitation)
 local left=host:play()
 tick(4)
 local right=guest:play()
@@ -170,11 +222,11 @@ drop.play,drop.pair,duplicate.play,duplicate.pair=true,true,true,true
 tick(20)
 assert(left.side==1 and right.side==2 and left.id==right.id and not next(drop))
 -- A stale or conflicting ask cannot rewrite a live timer on either end.
-toGuest("PQL4 pair "..tag.." 1 1 1 2 ask 30000 20000")
+toGuest("PQL5 pair "..tag.." 1 1 1 2 ask 30000 20000")
 host:setTimer(host.slots[2],20)
 tick(4)
 assert(guest.slots[2].seconds==20 and right.limits[2]==5000)
-local head="PQL4 play "..tag.." 1 "
+local head="PQL5 play "..tag.." 1 "
 local function submit(body,ip) inject(head..body,ip) end
 local valid="1 1 1,right,0,100,5000 -"
 submit(valid,"192.168.1.77")
@@ -236,10 +288,10 @@ for _,gap in ipairs({59.9,60,60.1}) do
   assert(host.verified==1 and guest.mode=="pass")
   local token=host.room.." "..guest.attempt
   local sender=guest.udp
-  local oldJoin="PQL4 join "..token.." "..host.pin
+  local oldJoin="PQL5 join "..token.." "..host.pin
   now=gap
-  inject("PQL4 ack "..token)
-  table.insert(guest.udp.inbox,{"PQL4 done "..token.." 2 "..host.revision.." "..host.snapshot,host.udp.ip,host.udp.port})
+  inject("PQL5 ack "..token)
+  table.insert(guest.udp.inbox,{"PQL5 done "..token.." 2 "..host.revision.." "..host.snapshot,host.udp.ip,host.udp.port})
   host:update();guest:update()
   if gap<60 then
     assert(host.verified==1 and not guest.error and not guest.quiet)
@@ -276,7 +328,8 @@ local mod={events={on=register},hooks={wrap=register},content={screens={register
 local view=dofile("book_battlers/view.lua")
 local sessions=dofile("book_battlers/lan_session.lua")(mod,dofile("book_battlers/lan_world.lua"))
 local Lobby=dofile("book_battlers/lan_lobby.lua")
-dofile("book_battlers/lan_screen.lua")(mod,view,Lab,dofile("book_battlers/questions.lua").random,nil,Lobby,sessions)
+local Requests=dofile("book_battlers/lan_requests.lua")(dofile("book_battlers/lan_trade.lua"))
+dofile("book_battlers/lan_screen.lua")(mod,view,Lab,dofile("book_battlers/questions.lua").random,nil,Lobby,sessions,Requests)
 local function screen()
   local key,closed
   local game={input={wasPressed=function(_,k) return k==key end},

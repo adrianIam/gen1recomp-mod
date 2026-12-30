@@ -9,7 +9,7 @@
 - **Diagnostic** — [`prototype/lan-lab` at 5034979](https://github.com/adrianIam/gen1recomp-mod/tree/5034979f387b5f8fc2982e347c8c5efaa09a43d4) adds **START → LAN LAB**. See the [test procedure](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/LAN_TEST.md) and [reproduction commands](https://github.com/adrianIam/gen1recomp-mod/blob/5034979f387b5f8fc2982e347c8c5efaa09a43d4/docs/DEVELOPMENT.md#lan-lab-diagnostic). Its temporary room and fixed test messages are separate from the battle engine.
 - **Paired build** — `stage1/paired-turn` at `fdd7896` adds the [two-turn test](LAN_TEST_STAGE1.md#play-two-turns) with disposable battle copies and local, temporary Quizdex profiles.
 - **Room build** — `stage2/room-timers` at `3c53770` adds numbered seats, host-confirmed timers and background membership. Its `PQL3` rooms are separate from the new map test.
-- **Map build** — `stage3/shared-presence` at `a096bb6` adds movement and facing on the current map. Use `Pokequiz-Stage3-a096bb6.zip` on both devices. The new protocol is `PQL4`.
+- **Map build** — `stage3/shared-presence` at `a096bb6` adds movement and facing on the current map. The tested map build used `PQL4`.
 
 ## Live Wi-Fi result
 
@@ -79,7 +79,7 @@ Tested `3c53770` on one Linux machine with Lua 5.3.6, LuaSocket and the same pin
 
 ## Live map test
 
-The maintainer reported that all tests on two devices passed for [Stage 3](LAN_TEST.md) using the supplied `Pokequiz-Stage3-a096bb6.zip` build. The checklist covered avatars without labels, movement and facing, walking through one another, local interactions, map changes, rejoining, disconnection and separate progress. Device models, engine versions and individual observations were not reported. Eight-device checks remain outstanding.
+The maintainer reported that all tests on two devices passed for [Stage 3](LAN_TEST_STAGE3.md) using the supplied `Pokequiz-Stage3-a096bb6.zip` build. The checklist covered avatars without labels, movement and facing, walking through one another, local interactions, map changes, rejoining, disconnection and separate progress. Device models, engine versions and individual observations were not reported. Eight-device checks remain outstanding.
 
 ## Stage 3 presence results
 

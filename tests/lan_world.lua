@@ -12,6 +12,8 @@ data.field.playerSprites.walk="SPRITE_FIX_PLAYER"
 data.field.flyWarps={}
 data.field.waterTilesets={}
 data.field.forcedMovement=nil
+data.field.cardKeyDoors=nil
+data.field.hiddenExtras=nil
 data.tilesets.FIX_OUT.walkable={0,1,2}
 local OW=require("src.world.OverworldController")
 local Game=require("src.core.Game")
@@ -54,7 +56,7 @@ local function part(name)
   return assert(Sandbox.compile(src,"@"..name,env))()
 end
 local sessions=part("lan_session")(Runtime,part("lan_world"))
-local Lab=part("lan_lab")(part("lan_turn"),part("lan_pair"),part("lan_roster"),part("lan_presence"))
+local Lab=part("lan_lab")(part("lan_turn"),part("lan_pair"),part("lan_roster"),part("lan_presence"),part("lan_invite"))
 local now=0
 local socket=require("socket")
 local function connect(port)
@@ -102,8 +104,47 @@ assert(not left:npcAtCell(6,6) and left:npcAtCell(4,4)==left.npcs[1])
 -- Exercise the actual interact dispatch where the other player stands on a sign.
 local textId
 function left:showMapText(id) textId=id end
-left:interact()
-assert(textId=="TEXT_FIXTOWN_SIGN")
+local prompted
+sessions.open=function(game,entry) prompted={game=game,entry=entry} end
+local function interact(game)
+  prompted=nil
+  OW._setGameForTest(game)
+  Runtime.call("core.update",function(g) g.overworld:interact() end,game,1/60)
+end
+interact(a)
+assert(textId=="TEXT_FIXTOWN_SIGN" and not prompted)
+-- Facing back at the first player, there is no sign. The vanilla
+-- interaction reaches the fallback and opens a request for seat 1.
+interact(b)
+assert(prompted and prompted.game==b and prompted.entry.target==1)
+assert(prompted.entry.revision==guest.revision)
+-- The same incoming request must survive a covering screen, a local
+-- script and a step without opening a prompt above them.
+prompted=nil
+assert(host:invite(2,host.revision,3,100))
+a.stack:push({screenId="PokequizLanLab"})
+b.stack:push({screenId="BattleState"})
+frames(20)
+assert(guest.invitation and not prompted)
+b.stack:pop()
+right._modScriptLock=true
+frames(12)
+assert(not prompted)
+right._modScriptLock=nil
+right.player.inputLocked=true
+frames(12)
+assert(not prompted)
+right.player.inputLocked=false
+frames(2)
+assert(prompted.game==b)
+sessions.open=nil
+a.stack:pop()
+assert(guest:respond("decline"))
+frames(10)
+assert(host.invitation.phase=="declined" and guest.invitation.phase=="declined")
+assert(host:respond("back") and guest:respond("back"))
+frames(10)
+assert(not host.invitation and not guest.invitation)
 -- Run the real field renderer under the headless graphics stub.
 local actorDraw=ra.draw
 local visited=0

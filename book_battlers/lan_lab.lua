@@ -1,9 +1,10 @@
 -- Disposable LAN diagnostic. The only payloads are room and test identifiers,
--- a throwaway PIN, seats, timers, field positions and test messages. No save access.
-return function(turn,Pair,Roster,Presence)
-  local Lab = {port=47683,checks=#turn.cases,roster=Roster,setTimer=Roster.assign,sample=Presence.sample}
+-- a throwaway PIN, seats, timers, positions, invitations and test messages. No save access.
+return function(turn,Pair,Roster,Presence,Invite)
+  local Lab = {port=47683,checks=#turn.cases,roster=Roster,setTimer=Roster.assign,sample=Presence.sample,
+    invite=Invite.invite,respond=Invite.respond}
   Lab.__index = Lab
-  local prefix = "PQL4 "
+  local prefix = "PQL5 "
   local expiry = 60
   local cases = turn.cases
   local function validId(s) return s and s:match("^%d%d%d%d%d%d$") end
@@ -78,7 +79,7 @@ return function(turn,Pair,Roster,Presence)
 
   function Lab:canPlay()
     if not self.udp or self.pair or self.error or self.quiet or not self.slot then return false end
-    if not self.slots[self.slot].seconds then return false end
+    if self.command or self.invitation or not self.slots[self.slot].seconds then return false end
     return self.mode=="pass" or (self.mode=="host" and self.verified>0)
   end
 
@@ -110,6 +111,7 @@ return function(turn,Pair,Roster,Presence)
 
   local function forget(self,key,peer,now)
     Pair.detach(self,peer)
+    Invite.detach(peer)
     self.slots[peer.slot]=nil
     -- Remember recent departures so a delayed join cannot reclaim a seat.
     local list=self.departed
@@ -157,6 +159,8 @@ return function(turn,Pair,Roster,Presence)
     if not p or p.tag~=tag then return end
     if op=="leave" and tail=="" then
       forget(self,key,p,now)
+    elseif op=="request" and p.verified then
+      Invite.receive(self,p,tail,now)
     elseif op=="move" and p.verified then
       Presence.move(p,tail,now)
     elseif op=="play" and p.verified and tail:sub(1,1)==" " then
@@ -194,6 +198,8 @@ return function(turn,Pair,Roster,Presence)
       if tail==" pin" then self.error="Wrong PIN"
       elseif tail==" full" then self.error="Room full"
       elseif tail==" busy" then self.error="Slot still busy" end
+    elseif op=="notice" and self.mode=="pass" then
+      Invite.notice(self,tail)
     elseif op=="field" and self.mode=="pass" then
       Presence.field(self,tail,now)
     elseif op=="pair" and self.mode=="pass" and self.pair and tail:sub(1,1)==" " then
@@ -276,6 +282,7 @@ return function(turn,Pair,Roster,Presence)
     else
       self.quiet=now-self.since>=4
     end
+    Invite.tick(self,now,send)
     tickPair(self,now)
     Presence.tick(self,now,send)
   end

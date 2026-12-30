@@ -9,5 +9,5 @@
   "category": "MECHANIC",
   "experimental": true,
   "games": ["gen1"],
-  "description": "Stage 3 test build. START > LAN LAB lets players on the same map see each other, walk through one another and test paired quiz turns."
+  "description": "Stage 4 test build. START > LAN LAB adds nearby and player-list invitations, challenge terms and disposable trade tests."
 }

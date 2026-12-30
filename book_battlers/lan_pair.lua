@@ -52,6 +52,7 @@ function Pair.receive(room,p,body)
   local serial,msg=body:match("^(%d+) (.+)$")
   serial=number(serial)
   if not serial or serial<(p.serial or 0) then return end
+  if p.offer and msg~="stop" then return end
   if msg=="stop" or msg=="ready" then
     if serial~=p.serial then
       detach(room,p)
