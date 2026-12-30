@@ -5,7 +5,7 @@ and 40 Year 12 physics questions. It needs a working Gen1Recomp installation
 with your own supported Red, Blue or Yellow game already imported. No game,
 ROM, sprites, music, saved progress or network services are included.
 
-LAN LAB   |   STAGE 4 INVITATION TEST
+LAN LAB   |   COMPETITIVE BATTLE TEST
 
 Use the same test build on devices on the same trusted private Wi-Fi.
 Back up your mod and saves and use spare profiles. Enable local network
@@ -34,10 +34,24 @@ The host can still use A to edit a timer. Incoming requests wait through
 battles, dialogue and cutscenes. Select Accept or Decline with Up/Down
 and A. B declines. The sender can press B to cancel.
 
-Challenge tests the agreed terms only. Choose 1v1, 3v3 or 6v6. Left and
-Right move between prize digits. Up and Down change the bracketed digit.
-A sends. Accepting shows the format and prize on both devices. No battle
-starts and no money moves.
+Challenge starts a quiz battle. The host must confirm both timers.
+Choose 1v1, 3v3 or 6v6. Set a proposed prize with Left/Right to move
+and Up/Down to change a digit. Both players must be able to pay or
+receive the full amount. Use zero for a friendly match.
+
+Pick in order with A. First pick leads. B undoes. Press A again to
+send your team. Bring enough party members for the chosen format.
+Even fainted members can join. Only the temporary copies are healed,
+restored to full PP and set to level 50. Choose Fight, then a move.
+Answer with the arrows and A. SELECT opens the full question.
+Every chosen move asks a question. Special moves keep native effects.
+A timeout costs the turn. Switch instead of attacking to keep a retry.
+The turn summary uses P1 for the challenger and P2 for the recipient.
+Press A to continue. A replacement after a faint is free.
+
+Challenge answers count in your own Quizdex, even after a cancellation.
+Only the first outcome of a question counts. XP, cash and W/L are
+previews for this match. They do not change your adventure or records.
 
 Trade test uses two disposable samples per player. Accept the invitation,
 then each choose a sample. Check Give and Get. Cancel is selected first.
@@ -48,12 +62,12 @@ The native trade session can notify other mods of a test exchange.
 
 PAIR TEST AND TIMERS
 
-Only Pair test requires timers. You can explore as soon as you join.
+Pair test and Challenge require timers. You can explore as soon as you join.
 Look for > on the selected action or player. Each player has a number.
 The host is #1. On the host, open Players & timers. Choose a player and
 press A. Each new timer starts at 10 seconds. Use Left/Right to change
 by 1 or Up/Down by 10, from 1 to 99 seconds. A confirms and B cancels.
-Confirm everyone including yourself before their first Pair test. Guests
+Confirm both players before a match, including yourself if playing. Guests
 can read the list. A new arrival needs confirmation even on a reused seat.
 Room timers stay separate from solo settings.
 
@@ -67,7 +81,9 @@ that turn. Press A on both devices to advance or return to the room.
 The host receives each guest's map ID, position and facing, including
 while menus are open. Players on the same map receive each other's
 positions and facing. This data, the PIN, seat numbers, timers, grades,
-invitation terms, picks and confirmations travel unencrypted. Names,
+invitation terms, picks and confirmations travel unencrypted. A battle
+also sends selected species, DVs, stat experience, moves, PP Ups, actions
+and answer times via the host. Names, other party members, wallet,
 saves, questions, answer choices and learner histories stay local.
 
 The two-turn test uses disposable level-50 teams with a fixed move.

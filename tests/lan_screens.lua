@@ -37,7 +37,8 @@ package.loaded.socket={udp4=function()
   return {setsockname=bind,close=function() closed=closed+1;u:close() end,
     settimeout=function() return u:settimeout(0) end,setoption=function() return 1 end,
     sendto=function(_,msg,_,port)
-      assert(#msg<=120 and not msg:find("PRIVATE") and not msg:find("FIXMON"))
+      assert(#msg<=1200 and not msg:find("PRIVATE"))
+      assert(not msg:find("FIXMON") or msg:find("^PQL6 duel "))
       return u:sendto(msg,"127.0.0.1",port==47683 and hostPort or port)
     end,
     receivefrom=function(_,len)
@@ -46,10 +47,12 @@ package.loaded.socket={udp4=function()
       return msg,ip,tonumber(port)==hostPort and 47683 or port
     end}
 end}
-local screens={}
+local screens,profiles,writes={},{},0
 local mod={id="book_battlers",events=Runtime.events,hooks=Runtime.hooks,
   ui={push=function(game,id,entry) game.stack:push(screens[id].new(game,entry)) end},
   log={warn=function(_,...) error(string.format(...)) end},
+  storage={read=function(_,game) return profiles[game],"not_found" end,
+    write=function(_,game,key,v) profiles[game]=v;writes=writes+1;return true end},
   options={define=function() end,get=function() return nil end},
   content={screens={register=function(_,id,obj) screens[id]=obj end}}}
 function mod:read(file)
@@ -77,7 +80,7 @@ local function screen(x)
   -- Keep an unrelated synthetic playthrough behind each screen so any
   -- accidental access to the live save or write path fails this test.
   local save={player={name="PRIVATE_"..x},money=700+x,flags={localOnly=true},
-    party={{species="FIXMON_C",level=x,hp=12}},quizdex={answers=4}}
+    party={{species="FIXMON_C",level=x,hp=0,status="PAR",moves={{id="FIX_CUT",pp=0}}}},quizdex={answers=4}}
   local encode=require("src.core.SaveSerializer").encode
   local before=encode(save)
   local game={data=data,stack=stack,save=save,input={wasPressed=function(_,k) return key==k end},
@@ -225,7 +228,7 @@ assert(g("a"):find("Invite player #1"))
 g("a");g("up");g("a");g("a")
 wait("6v6 Prize 0","Waiting for reply")
 h("down");h("a")
-wait("Terms accepted")
+wait("Host must set timers")
 dismiss()
 g("b");h("up")
 assert(h():find(">|#1 Host Pending",1,true))
@@ -235,6 +238,59 @@ h("down");h("a")
 assert(h("a"):find("#2 set to 10s"))
 h("b")
 wait("Your timer 30s","Your timer 10s")
+-- Accept an undersized match, then compete on fully restored 1v1 copies.
+local function challenge(size)
+  h("a");h("select");h("a")
+  if size==3 then h("down") end
+  h("a");h("a")
+  wait("Waiting for reply","Accept invitation?")
+  g("down");g("a")
+end
+challenge(3)
+wait("Party too small")
+dismiss()
+h("b")
+challenge(1)
+wait("Pick 1/1")
+assert(h("a"):find("Check team order"))
+assert(h("b"):find("Pick 1/1"))
+h("a");g("a")
+h("a");g("a")
+wait(">|Fight")
+assert(h("a"):find("30PP"))
+g("a")
+assert(h("a"):find("P1 Turn 1"))
+assert(g("a"):find("P2 Turn 1"))
+assert(h("start"):find("Your turn"))
+h("b")
+clock=clock+31
+local s1,s2=wait("No attacks")
+assert(writes==2 and s1:find("P1 timeout") and s2:find("P2 timeout"))
+h("a");g("a")
+wait(">|Fight")
+h("a");g("a")
+wait("FIX_CUT")
+assert(h("a"):find("Turn 2 Retry") and g("a"):find("Turn 2 Retry"))
+local function play(device,screen)
+  local k
+  if screen:find("Incorrect") or screen:find("Try again") then k="b"
+  elseif screen:find("SELECT Read") then k=({"right","down","left","up","a"})[math.random(5)]
+  elseif screen:find("START Timers") or screen:find("A Move") then k="a" end
+  return device(k)
+end
+local l,r=h(),g()
+for i=1,3000 do
+  clock=clock+1/60
+  l,r=play(h,l),play(g,r)
+  if l:find("Preview only") and r:find("Preview only") then break end
+end
+assert(l:find("Preview only") and r:find("Preview only"),l.." / "..r)
+assert(l:match("Turn %d+ %x+")==r:match("Turn %d+ %x+"))
+assert(l:find("You won") and r:find("You lost") or l:find("You lost") and r:find("You won"))
+dismiss()
+assert(not Runtime.wantsHook("battle.turn_order"))
+h("b")
+local after=writes
 assert(h("down"):find(">|Pair test",1,true))
 assert(g("down"):find(">|Pair test",1,true))
 h("a");h();g("a")
@@ -284,5 +340,6 @@ wait("Players 1/8",">|Join a room")
 h("down");h("a");h("down");h("a")
 assert(h():find(">|Host a room",1,true))
 assert(#hMap.entities==1 and #gMap.entities==1)
+assert(writes==after)
 assert(closed==opened and not Runtime.wantsHook("battle.turn_order"))
 print("Sandbox screens passed: nearby and list invitations, delayed prompts, test trades, timers, retries and cleanup")

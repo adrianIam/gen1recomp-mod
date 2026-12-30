@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Roadmap](MULTIPLAYER_ROADMAP.md) · [Test plan](MULTIPLAYER_TESTING.md)
 
-**Stage 4 invitation test in progress.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The [paired diagnostic](MULTIPLAYER_VALIDATION.md#live-pair-test) also passed two graded turns and room return. The [two-device room test](MULTIPLAYER_VALIDATION.md#live-room-test) passed with host-controlled timers and background membership. The [map test](MULTIPLAYER_VALIDATION.md#live-map-test) also passed on two devices. The [invitation test](LAN_TEST.md) is next. Full matches, persistent progression and recovery still need validation.
+**Stage 4 invitation test in progress.** The separate LAN LAB prototype requests `network` and opens a UDP socket when the player selects Host or Join. Two devices passed the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) in both roles. The [paired diagnostic](MULTIPLAYER_VALIDATION.md#live-pair-test) also passed two graded turns and room return. The [two-device room test](MULTIPLAYER_VALIDATION.md#live-room-test) passed with host-controlled timers and background membership. The [map test](MULTIPLAYER_VALIDATION.md#live-map-test) also passed on two devices. The [invitation test](LAN_TEST_STAGE4.md) is next. Full matches, persistent progression and recovery still need validation.
 
 ## What the engine already provides
 

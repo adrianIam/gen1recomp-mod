@@ -48,13 +48,26 @@ return function(mod)
   local makeMastery=part("mastery.lua")
   local mastery=makeMastery(mod,bank)
   local dexId=part("quizdex.lua")(mod,bank,mastery,view)
+  local deck, previousSave, previousId, sequence = nil,nil,nil,0
+  local function learner(game)
+    local save=game.save
+    local id=save and save.meta and save.meta.playthroughId
+    if not deck or previousSave~=save or previousId~=id then
+      deck=makeDeck(Q,bank,roll)
+      previousSave,previousId=save,id
+    end
+    sequence=sequence+1
+    return {game=game,deck=deck,mastery=mastery,number=sequence}
+  end
   local turns=part("lan_turn.lua")
   local Pair=part("lan_pair.lua")
   local Engine=part("lan_battle.lua")(mod,turns,damage)
   local Quiz=part("lan_quiz.lua")(mod,bank,Q,makeDeck,makeMastery,Timer,view,Pair,Engine)
-  local Lab=part("lan_lab.lua")(turns,Pair,part("lan_roster.lua"),part("lan_presence.lua"),part("lan_invite.lua"))
+  local Lab=part("lan_lab.lua")(turns,Pair,part("lan_roster.lua"),part("lan_presence.lua"),part("lan_invite.lua"),part("lan_exchange.lua"))
   local sessions=part("lan_session.lua")(mod,part("lan_world.lua"))
-  local Requests=part("lan_requests.lua")(part("lan_trade.lua"))
+  local Match=part("lan_match.lua")(mod,part("lan_team.lua"),part("lan_action.lua")(Attack),
+    Engine,Quiz,learner,part("lan_match_view.lua")(view),part("lan_rewards.lua"))
+  local Requests=part("lan_requests.lua")(part("lan_trade.lua"),Match,part("lan_lobby.lua"))
   local labId=part("lan_screen.lua")(mod,view,Lab,Q.random,Quiz,part("lan_lobby.lua"),sessions,Requests)
   part("settings.lua")(mod,settings,view,bank,dexId,labId)
 
@@ -67,7 +80,6 @@ return function(mod)
   local encounters = setmetatable({}, {__mode="k"})
   local checkMusic=part("music.lua")(mod,encounters)
   Attack.install(mod,encounters,damage)
-  local deck, previousSave, previousId, sequence = nil,nil,nil,0
   local function opt(key) return mod.options:get(key) end
   local function currentTopic()
     local name = opt("topic")
@@ -237,13 +249,7 @@ return function(mod)
 
   local function attach(b)
     if not supported(b) or encounters[b] then return end
-    local save=b.game.save
-    local id=save and save.meta and save.meta.playthroughId
-    if not deck or previousSave~=save or previousId~=id then
-      deck=makeDeck(Q,bank,roll)
-      previousSave,previousId=save,id
-    end
-    sequence=sequence+1
+    learner(b.game)
     local s={number=sequence,tier=Timer.tier(b),
              original=rawget(b,"chooseMenu"),entry=rawget(b,"enterCommandMenu"),
              selection=rawget(b,"chooseMove"),nativeMenu=b.chooseMenu,nativeMove=b.chooseMove}

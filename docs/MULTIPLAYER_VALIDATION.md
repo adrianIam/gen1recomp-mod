@@ -1,6 +1,6 @@
 # Multiplayer validation and handoff
 
-**Stage 4 needs a [two-device invitation test](LAN_TEST.md).** Stage 3 passed the [two-device map test](#live-map-test). The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
+**Stage 4 needs a [two-device invitation test](LAN_TEST_STAGE4.md).** Stage 3 passed the [two-device map test](#live-map-test). The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
 
 ## Where to resume
 
@@ -109,6 +109,6 @@ The six-digit prize is a proposal for display only. No team is chosen for a comp
 
 ## Next implementation check
 
-1. Run [Stage 4 on two devices](LAN_TEST.md). Check both invitation paths, prompt timing, decline, final cancellation and the two disposable exchanges. Compare parties, wallet and Quizdex totals.
+1. Run [Stage 4 on two devices](LAN_TEST_STAGE4.md). Check both invitation paths, prompt timing, decline, final cancellation and the two disposable exchanges. Compare parties, wallet and Quizdex totals.
 2. Keep full capacity and simultaneous pairs open for hardware validation. Fill all eight seats, try a ninth join and check timer isolation.
 3. Before Stage 5 team and move selection, confirm the [open setup decisions](MULTIPLAYER.md#decisions-still-open) with the maintainer. Keep real trades and payouts disabled until recovery policy and disposable restart tests cover interrupted writes. No host migration or crash recovery is installed.

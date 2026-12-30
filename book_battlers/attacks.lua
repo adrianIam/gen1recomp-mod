@@ -8,8 +8,8 @@ local special={
   OHKO_EFFECT=true, SPECIAL_DAMAGE_EFFECT=true, SUPER_FANG_EFFECT=true
 }
 
-function Attack.at(b,index)
-  local p=b.player
+function Attack.at(b,index,owner,target)
+  local p=owner or b.player
   local action=p.curMoves[index]
   if not action or (action.pp or 0)<=0 or p.disabledSlot==index then return end
   local move=b:moveDef(action)
@@ -17,7 +17,7 @@ function Attack.at(b,index)
   if move.fixedDamage or move.id=="COUNTER" or special[move.effect] then return end
   local record=b:effectRecord(move.effect)
   if record and (record.chooseDamage or record.callsMove or record.perform) then return end
-  if record and record.gate and not (move.effect=="DREAM_EATER_EFFECT" and b.enemy.mon.status=="SLP") then return end
+  if record and record.gate and not (move.effect=="DREAM_EATER_EFFECT" and (target or b.enemy).mon.status=="SLP") then return end
   return {index=index,instance=action,move=move,owner=p,
           selfKO=(record and record.explode) or move.effect=="EXPLODE_EFFECT"}
 end

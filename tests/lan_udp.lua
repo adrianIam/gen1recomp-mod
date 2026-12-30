@@ -3,7 +3,7 @@ local socket=require("socket")
 local random=dofile("book_battlers/questions.lua").random
 local turns=dofile("book_battlers/lan_turn.lua")
 local Lab=dofile("book_battlers/lan_lab.lua")(turns,dofile("book_battlers/lan_pair.lua"),
-  dofile("book_battlers/lan_roster.lua"),dofile("book_battlers/lan_presence.lua"),dofile("book_battlers/lan_invite.lua"))
+  dofile("book_battlers/lan_roster.lua"),dofile("book_battlers/lan_presence.lua"),dofile("book_battlers/lan_invite.lua"),dofile("book_battlers/lan_exchange.lua"))
 local loops={}
 local now=0
 local function open(host,port)
@@ -164,8 +164,14 @@ assert(seats[5]:invite(3,seats[5].revision,6,12))
 untilTrue(function()return is(seats[5],"busy") end)
 dismiss(seats[5])
 assert(y:respond("accept") and seats[2]:respond("accept"))
-untilTrue(function()return is(x,"pick") and is(y,"pick") and is(host,"agreed") and is(seats[2],"agreed") end)
+untilTrue(function()return is(x,"pick") and is(y,"pick") and is(host,"battle") and is(seats[2],"battle") end)
 assert(x.invitation.other==4 and host.invitation.cash==1234 and seats[2].invitation.size==3)
+local battle=host.invitation.id
+assert(not host:exchange(battle,1,"team1"))
+assert(not seats[2]:exchange(battle,1,"team2"))
+untilTrue(function()return host:exchange(battle,1,"team1")=="team2" and seats[2]:exchange(battle,1,"team2")=="team1" end)
+assert(host:respond("cancel"))
+untilTrue(function()return is(host,"cancelled") and is(seats[2],"cancelled") end)
 dismiss(host,seats[2])
 assert(host:play())
 untilTrue(function()return host.waiting end)

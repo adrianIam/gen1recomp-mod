@@ -1,10 +1,9 @@
--- Disposable LAN diagnostic. The only payloads are room and test identifiers,
--- a throwaway PIN, seats, timers, positions, invitations and test messages. No save access.
-return function(turn,Pair,Roster,Presence,Invite)
+-- LAN transport. Only opted-in challenges exchange selected battle data.
+return function(turn,Pair,Roster,Presence,Invite,Exchange)
   local Lab = {port=47683,checks=#turn.cases,roster=Roster,setTimer=Roster.assign,sample=Presence.sample,
-    invite=Invite.invite,respond=Invite.respond}
+    exchange=Exchange.exchange,invite=Invite.invite,respond=Invite.respond}
   Lab.__index = Lab
-  local prefix = "PQL5 "
+  local prefix = "PQL6 "
   local expiry = 60
   local cases = turn.cases
   local function validId(s) return s and s:match("^%d%d%d%d%d%d$") end
@@ -159,6 +158,9 @@ return function(turn,Pair,Roster,Presence,Invite)
     if not p or p.tag~=tag then return end
     if op=="leave" and tail=="" then
       forget(self,key,p,now)
+    elseif op=="duel" and p.verified then
+      local reply=Exchange.relay(p,tail)
+      if reply then send(self,ip,port,"duel "..tag.." "..reply) end
     elseif op=="request" and p.verified then
       Invite.receive(self,p,tail,now)
     elseif op=="move" and p.verified then
@@ -198,6 +200,8 @@ return function(turn,Pair,Roster,Presence,Invite)
       if tail==" pin" then self.error="Wrong PIN"
       elseif tail==" full" then self.error="Room full"
       elseif tail==" busy" then self.error="Slot still busy" end
+    elseif op=="duel" and self.mode=="pass" then
+      Exchange.accept(self,tail:sub(2))
     elseif op=="notice" and self.mode=="pass" then
       Invite.notice(self,tail)
     elseif op=="field" and self.mode=="pass" then
@@ -251,14 +255,15 @@ return function(turn,Pair,Roster,Presence,Invite)
       self.error="Connection lost"
       return
     end
-    -- Limit work per frame. A datagram longer than 120 bytes is never parsed.
+    -- Limit work per frame. Only battle frames can carry a team.
     for _=1,32 do
-      local msg,ip,port=self.udp:receivefrom(121)
+      local msg,ip,port=self.udp:receivefrom(1201)
       if not msg then
         if ip~="timeout" then self.error="UDP read failed" end
         break
       end
-      if #msg<=120 and msg:sub(1,#prefix)==prefix and localIP(ip) then
+      if #msg<=1200 and msg:sub(1,#prefix)==prefix and localIP(ip)
+          and (#msg<=120 or msg:sub(#prefix+1,#prefix+5)=="duel ") then
         local receive=self.mode=="host" and hostReceive or guestReceive
         receive(self,ip,tonumber(port),msg:sub(#prefix+1),now)
         if self.error then return end
@@ -283,6 +288,7 @@ return function(turn,Pair,Roster,Presence,Invite)
       self.quiet=now-self.since>=4
     end
     Invite.tick(self,now,send)
+    Exchange.tick(self,now,send)
     tickPair(self,now)
     Presence.tick(self,now,send)
   end

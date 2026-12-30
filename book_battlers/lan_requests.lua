@@ -1,13 +1,14 @@
 -- One invitation panel, opened from the map or over the room menu.
-return function(Trade)
+return function(Trade,Match,Lobby)
   local R={}
   R.__index=R
   local sizes={1,3,6}
-  local results={agreed="Terms accepted",declined="Invite declined",cancelled="Cancelled",
+  local results={funds="Prize unavailable",timers="Host must set timers",short="Party too small",
+    failed="Match stopped",complete="Match complete",declined="Invite declined",cancelled="Cancelled",
     left="Player left",busy="Player unavailable",swapped="Test trade complete"}
 
-  function R.new(room,data)
-    return setmetatable({room=room,data=data},R)
+  function R.new(room,game)
+    return setmetatable({room=room,data=game.data,game=game},R)
   end
 
   function R:start(slot,revision)
@@ -49,7 +50,13 @@ return function(Trade)
     end
   end
 
-  function R:controls(hit)
+  function R:close()
+    if self.match then self.match:close() end
+    self.overlay=nil
+  end
+
+  local idle={wasPressed=function() return false end}
+  function R:controls(hit,dt)
     local r=self.room
     local v=r.invitation
     if r.command or r.quiet then return end
@@ -61,6 +68,9 @@ return function(Trade)
     -- Consume any button already pressed when a new question appears.
     if self.id~=v.id or self.phase~=v.phase then
       self.id,self.phase,self.choice=v.id,v.phase,1
+      if v.phase=="battle" then
+        self.match=Match.new(r,self.game,v)
+      elseif v.done then self:close() end
       if v.phase=="pick" then
         self.trade=Trade.new(self.data,r.slot,v.other)
       elseif v.phase=="confirm" then self.trade:review(v)
@@ -71,8 +81,21 @@ return function(Trade)
     if v.done then
       if hit("a") or hit("b") then
         r:respond("back")
-        self.trade=nil
+        self.trade,self.match=nil,nil
       end
+      return
+    end
+    if v.phase=="battle" then
+      local m=self.match
+      if self.overlay then
+        m:update(idle,dt)
+        self.overlay:controls(hit,true)
+        if not self.overlay.page then self.overlay=nil end
+      elseif hit("start") then
+        m:update(idle,dt)
+        self.overlay=Lobby.new(r)
+        self.overlay:players()
+      else m:update(self.game.input,dt) end
       return
     end
     if hit("up") or hit("down") then self.choice=3-self.choice end
@@ -93,6 +116,7 @@ return function(Trade)
     if size==0 then return "Disposable parties" end
     return size.."v"..size.."   Prize "..cash
   end
+  local function healthLabel(u) return u.mon.species.." HP "..u.mon.hp end
   local function name(mon) return mon.species.." Lv"..mon.level end
 
   function R:draw(ui)
@@ -109,13 +133,13 @@ return function(Trade)
       if d.page=="choose" then
         option(32,"Challenge",d.choice==1)
         option(52,"Trade test",d.choice==2)
-        line(78,d.choice==1 and "Agree terms only" or "Disposable parties")
-        line(96,"No save changes",ui.sun)
+        line(78,d.choice==1 and "Lv50 quiz battle" or "Disposable parties")
+        line(96,d.choice==1 and "Quizdex counts" or "No save changes",ui.sun)
         line(128,"A Select   B Back")
       elseif d.page=="format" then
         line(26,"Battle format",ui.sun)
         for i,n in ipairs(sizes) do option(26+20*i,n.."v"..n,d.format==i) end
-        line(106,"Terms test only")
+        line(106,"No XP or payout")
         line(128,"A Prize   B Back")
       else
         line(26,sizes[d.format].."v"..sizes[d.format].."  Test prize",ui.sun)
@@ -131,22 +155,38 @@ return function(Trade)
     local side=v.side
     local choice=self.choice
     local trade=v.size==0
+    if v.phase=="battle" then
+      if self.overlay then return self.overlay:draw(ui,self.match.quiz or {}) end
+      return self.match:draw(ui)
+    end
     local label=trade and "Trade test" or "Challenge"
     row(3,label.."   #"..v.other,ui.mint)
     if v.done then
+      if v.phase=="complete" then
+        local m=self.match
+        line(23,m.winner==0 and "Draw" or m.winner==side and "You won" or "You lost",ui.sun)
+        line(40,"Turn "..m.turn.."   "..m.hash:sub(1,8))
+        line(55,"You "..healthLabel(m.engine.owners[side]))
+        line(68,"Foe "..healthLabel(m.engine.owners[3-side]))
+        line(84,"Preview only   "..m.reward.wins.."W "..m.reward.losses.."L",ui.sun)
+        line(98,string.format("%d XP   Cash %+d",m.reward.total,m.reward.amount),ui.mint)
+        option(117,"A  Done",true)
+        return
+      end
       line(28,results[v.phase],ui.sun)
       if v.phase=="swapped" then
         line(49,"Sent "..name(self.trade.sent))
         line(65,"Got  "..name(self.trade.received))
       else
         line(50,terms(v.size,v.cash))
-        if v.phase=="agreed" then line(67,"Terms test only") end
+        if v.phase=="failed" then line(67,"Check game versions")
+        elseif v.phase=="funds" then line(67,"Try less or zero") end
       end
-      line(93,"No save changes")
+      line(93,trade and "No save changes" or "No XP or payout")
       option(117,"A  Done",true)
     elseif v.phase=="offered" then
       line(23,terms(v.size,v.cash))
-      line(39,trade and "No save changes" or "No battle or payout",ui.sun)
+      line(39,trade and "No save changes" or "Lv50  Quizdex counts",ui.sun)
       if side==1 then
         line(72,"Waiting for reply")
         line(128,"B Cancel")

@@ -9,5 +9,5 @@
   "category": "MECHANIC",
   "experimental": true,
   "games": ["gen1"],
-  "description": "Stage 4 test build. START > LAN LAB adds nearby and player-list invitations, challenge terms and disposable trade tests."
+  "description": "LAN battle test. START > LAN LAB adds level-50 quiz battles with local Quizdex, reward previews and disposable trades."
 }

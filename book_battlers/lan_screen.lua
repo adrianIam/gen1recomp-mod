@@ -13,7 +13,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions,Requests)
     local lobby,quiz,requests
     local function joined()
       lobby=Lobby.new(lab)
-      requests=Requests.new(lab,game.data)
+      requests=Requests.new(lab,game)
     end
     if lab then
       joined()
@@ -36,6 +36,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions,Requests)
     end
     local function stop()
       endQuiz()
+      if requests then requests:close() end
       if lab then lab:close(); lab=nil end
       s.room,s.pin,lobby,requests,entry=nil,nil,nil,nil,nil
     end
@@ -93,7 +94,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions,Requests)
       end
       if lobby then
         if requests:active() and lobby.page~="edit" and lobby.page~="leave" then
-          requests:controls(hit)
+          requests:controls(hit,dt)
           if entry and not requests:active() then hide() end
           return
         end

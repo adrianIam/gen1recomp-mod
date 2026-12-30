@@ -56,7 +56,7 @@ local function part(name)
   return assert(Sandbox.compile(src,"@"..name,env))()
 end
 local sessions=part("lan_session")(Runtime,part("lan_world"))
-local Lab=part("lan_lab")(part("lan_turn"),part("lan_pair"),part("lan_roster"),part("lan_presence"),part("lan_invite"))
+local Lab=part("lan_lab")(part("lan_turn"),part("lan_pair"),part("lan_roster"),part("lan_presence"),part("lan_invite"),part("lan_exchange"))
 local now=0
 local socket=require("socket")
 local function connect(port)

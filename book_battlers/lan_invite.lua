@@ -1,7 +1,7 @@
 -- Host-owned invitations. One outstanding request per join. Retry the
 -- same command until the host echoes its number in a versioned snapshot.
 local I={}
-local finished={agreed=true,declined=true,cancelled=true,left=true,busy=true,swapped=true}
+local finished={timers=true,funds=true,short=true,failed=true,complete=true,declined=true,cancelled=true,left=true,busy=true,swapped=true}
 local function integer(s)
   if s and #s<=9 and s:match("^%d+$") and tostring(tonumber(s))==s then return tonumber(s) end
 end
@@ -55,7 +55,18 @@ local function action(room,p,body,now)
     publish(o,"cancelled")
   elseif o.phase=="offered" and side==2 then
     if op=="decline" then publish(o,"declined")
-    elseif op=="accept" then publish(o,o.size==0 and "pick" or "agreed") end
+    elseif op=="accept" then
+      if o.size==0 then publish(o,"pick")
+      elseif not (p.seconds and o.players[1].seconds) then publish(o,"timers")
+      else publish(o,"battle") end
+    end
+  elseif o.phase=="battle" then
+    if op=="short" or op=="failed" or op=="funds" then publish(o,op)
+    elseif op=="finish" then
+      o.finished=o.finished or {}
+      o.finished[side]=true
+      if o.finished[3-side] then publish(o,"complete") end
+    end
   elseif o.phase=="pick" and o.picks[side]==0 and (op=="pick1" or op=="pick2") then
     o.picks[side]=tonumber(op:sub(-1))
     publish(o,o.picks[3-side]>0 and "confirm" or "pick")
@@ -99,7 +110,7 @@ function I.notice(room,tail)
       "^(%d+) ([12]) ([1-8]) ([0136]) (%d+) (%a+) ([012]) ([012]) ([01]) ([01])$")
     id,cash,size=integer(id),integer(cash),integer(size)
     if not id or id==0 or not cash or cash>999999 or tonumber(other)==room.slot then return end
-    if not (finished[phase] or phase=="offered" or phase=="pick" or phase=="confirm") then return end
+    if not (finished[phase] or phase=="battle" or phase=="offered" or phase=="pick" or phase=="confirm") then return end
     local old=room.invitation
     if old and old.id==id then
       if old.side~=tonumber(side) or old.other~=tonumber(other) or
@@ -108,7 +119,7 @@ function I.notice(room,tail)
         old.picks[2]~=0 and old.picks[2]~=tonumber(y) then return end
     end
     if (size~=0 or phase=="offered") and (x..y..u..w)~="0000" then return end
-    if size==0 and (cash~=0 or phase=="agreed") then return end
+    if size==0 and (cash~=0 or phase=="battle" or phase=="timers" or phase=="complete" or phase=="short" or phase=="funds") then return end
     if size~=0 and (phase=="pick" or phase=="confirm" or phase=="swapped") then return end
     if (phase=="confirm" or phase=="swapped") and (x=="0" or y=="0") then return end
     if phase=="swapped" and (u~="1" or w~="1") then return end

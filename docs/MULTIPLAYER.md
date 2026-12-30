@@ -16,12 +16,20 @@ Players see each other on the same map as walking avatars without names or seat 
 
 Face a nearby player and press **A** to open the invitation menu. Local signs, NPCs and other local actions take priority. Both challenges and trades are also available by selecting a connected player from the room list. Show **Accept** and **Decline** when the recipient is free on the map or in LAN LAB. Wait for battles, dialogue and cutscenes to finish.
 
-The [Stage 4 test](LAN_TEST.md) uses disposable parties only. Keep real trades disabled until recovery is proven. Accepting a trade invitation lets both players choose what to offer. Each must then confirm the specific exchange.
+The [Stage 4 test](LAN_TEST_STAGE4.md) uses disposable parties only. Keep real trades disabled until recovery is proven. Accepting a trade invitation lets both players choose what to offer. Each must then confirm the specific exchange.
 
 Independent pairs can battle and trade concurrently, including while the host is playing. Other players can keep exploring.
 
 - **Battle.** The challenger proposes 1v1, 3v3 or 6v6 and an amount of in-game money. The opponent can accept or decline those terms. A zero-prize friendly battle still awards full XP and Quizdex progress.
 - **Trade.** Both trainers must confirm the exchange. Trading is always available without host approval. A trade exchanges actual Pokémon between saves. The temporary level and restoration rules below apply only to battles.
+
+## Set up a battle
+
+Both players need host-confirmed timers. Check locally that each wallet can both pay and receive the proposed prize in full before team selection. On failure, block the match and allow a new offer, including zero. Never transmit the wallet balance.
+
+Pick exactly the agreed number of different party slots in order. The first pick leads. All party members qualify, including fainted ones. Block undersized parties. Each level-50 copy starts with full HP, no status and full PP including PP Ups.
+
+Choose a move before answering. Every chosen move gets a question. Special moves keep their native effects, with the usual quiz Speed rules and loss of turn on timeout. Switching skips the quiz and preserves any pending retry. Forced actions follow solo rules. A forced continuation can retain the original damage grade only for the same move. It earns no new Speed bonus. Pick a free replacement after a knockout.
 
 ## Play a turn
 
@@ -71,12 +79,14 @@ Only Pokémon on the winning side that actually entered battle earn XP. Use the 
 
 A disconnected battler has **60 seconds** to reconnect. If they do not return, the remaining player wins. When the missing player was also the session host, transfer hosting independently of the battle's reconnection window.
 
+Round each recipient’s XP to the nearest whole point, with a minimum of one below level 100. Cap XP at level 100. Max-level entrants earn zero. A draw or loss of both battlers gives no win, loss, XP or prize. Keep Quizdex outcomes already recorded.
+
+## Interrupted play
+
+The longest-connected remaining player inherits hosting, with lower seat number breaking ties. Require a strict majority of the last room to continue. Without one, pause for 60 seconds and end unresolved matches without rewards. This applies to a two-player partition. With a majority, a lone missing battler has 60 seconds to return. On expiry award the win and XP to the remaining player and void the prize on both devices.
+
+A trade or payout interrupted after a partial save stays pending. Complete the exchange only after reconnection and matching records. Real transfers remain disabled until restart and interruption tests prove recovery. The next test build previews XP, match records and prizes. Only Quizdex saves progress.
+
 ## Decisions still open
 
-The following details need agreement before the affected work begins.
-
-- **Match setup.** How should team selection, undersized parties and move selection work?
-- **Recovery.** How should a session handle both battlers disconnecting, a network split, a draw or an interrupted trade? Which player inherits hosting when several qualify?
-- **Rewards.** How should fractional XP, maximum level, insufficient funds and wallet limits be handled? How should a disconnected player's outstanding prize transfer be reconciled if they never return?
-
-The [architecture proposal](MULTIPLAYER_ARCHITECTURE.md) identifies technical options and constraints. It leaves these gameplay decisions open.
+Confirm any new gameplay choices before implementing them. The [architecture proposal](MULTIPLAYER_ARCHITECTURE.md) distinguishes planned recovery work from tested behaviour.

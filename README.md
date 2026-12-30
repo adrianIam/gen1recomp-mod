@@ -1,8 +1,8 @@
 # Pokequiz
 
-> **Stage 4 invitation test based on v0.6.0.** Use matching test builds on trusted private Wi-Fi and follow the [two-device checklist](docs/LAN_TEST.md). Open **START → LAN LAB** to host or join. Press **B** to stay connected on your map. Face a player on an adjacent square and press **A**, or highlight another seat in **Players & timers** and press **SELECT**. Local objects and NPCs take priority.
+> **LAN battle test based on v0.6.0.** Use matching test builds on trusted private Wi-Fi and follow the [two-device checklist](docs/LAN_TEST.md). Open **START → LAN LAB** to host or join. Press **B** to stay connected on your map. Face a player on an adjacent square and press **A**, or highlight another seat in **Players & timers** and press **SELECT**. Local objects and NPCs take priority.
 >
-> Accept or decline a proposed format and prize, or exchange samples in **Trade test**. Both players confirm the final exchange. Test parties are disposable. Competitive battles, persistent trades and prize payments remain disabled. The separate **Pair test** still runs two timed turns after the host confirms each player's timer. Rooms support eight seats and have been tested on two physical devices through Stage 3.
+> **Challenge** runs 1v1, 3v3 and 6v6 with healed level-50 copies. The host confirms both timers first. Pick your team in order, choose a move and answer a question. **Challenge answers count in your local Quizdex.** XP, records and cash are previews. **Trade test** uses disposable samples. The two-turn **Pair test** still uses disposable learner history. Disable other mods and use spare playthroughs for testing. Physical tests have passed through Stage 3. The [Stage 4 invitation checklist](docs/LAN_TEST_STAGE4.md) remains separate.
 
 Pokequiz turns single-player battles in [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) into four-choice quizzes. It includes 36 primary maths questions and 40 Year 12 physics questions in [Pikachu Storm](book_battlers/question_sets/Pikachu-Storm-Year12.csv).
 
@@ -41,7 +41,7 @@ Battle and Practice share progress per playthrough. A retry keeps the same card 
 Upgrading from Book Battlers? The name is now **Pokequiz**. The installation folder and internal ID remain `book_battlers` to keep your settings. Replace the old folder with the new one. Only install one copy.
 
 1. Set up Gen1Recomp with your own supported copy of Red, Blue or Yellow. Back up your save before trying the mod.
-2. For solo v0.6.0, download the repository from `main` using **Code → Download ZIP**. For the Stage 4 invitation test, extract the matching test ZIP on each device.
+2. For solo v0.6.0, download the repository from `main` using **Code → Download ZIP**. For the LAN battle test, extract the matching test ZIP on each device.
 3. With the game closed, copy the [book_battlers](book_battlers/) folder into the game's `mods` directory. Check that `mods/book_battlers/manifest.json` exists. When upgrading, keep a copy of your customised `questions.csv`.
 4. Enable **Pokequiz** in the launcher's **MODS** menu. After loading your save, open **START → QUIZ** on the map. Scroll down if needed. Pick a topic with Left or Right. The four **Pika** topics are Year 12 physics. You can switch back to maths at any time between encounters.
 
