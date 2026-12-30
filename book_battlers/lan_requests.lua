@@ -1,9 +1,11 @@
 -- One invitation panel, opened from the map or over the room menu.
-return function(Trade,Match,Lobby)
+return function(Trade,Match,Lobby,Recovery)
   local R={}
   R.__index=R
   local sizes={1,3,6}
-  local results={funds="Prize unavailable",timers="Host must set timers",short="Party too small",
+  local wins={firstout=2,secondout=1,firstlost=2,secondlost=1}
+  local results={void="No majority",firstout="P1 forfeited",secondout="P2 forfeited",
+    firstlost="P1 disconnected",secondlost="P2 disconnected",funds="Prize unavailable",timers="Host must set timers",short="Party too small",
     failed="Match stopped",complete="Match complete",declined="Invite declined",cancelled="Cancelled",
     left="Player left",busy="Player unavailable",swapped="Test trade complete"}
 
@@ -59,18 +61,34 @@ return function(Trade,Match,Lobby)
   function R:controls(hit,dt)
     local r=self.room
     local v=r.invitation
+    if self.match and v and v.phase=="battle" and Recovery.paused(r,v.other) then
+      Recovery.pause(self.match,r.clock())
+      return
+    end
     if r.command or r.quiet then return end
     if not v then
       if self.draft then compose(self,self.draft,hit) end
       return
     end
     self.draft=nil
+    if r.changedHost then
+      r.changedHost=nil
+      if v.phase=="battle" and self.match and self.match.phase=="final" then
+        r:respond("finish")
+        return
+      end
+    end
     -- Consume any button already pressed when a new question appears.
     if self.id~=v.id or self.phase~=v.phase then
       self.id,self.phase,self.choice=v.id,v.phase,1
       if v.phase=="battle" then
         self.match=Match.new(r,self.game,v)
-      elseif v.done then self:close() end
+      elseif v.done then
+        if self.match and wins[v.phase] then
+          self.match:result(wins[v.phase],v.phase=="firstlost" or v.phase=="secondlost")
+        end
+        self:close()
+      end
       if v.phase=="pick" then
         self.trade=Trade.new(self.data,r.slot,v.other)
       elseif v.phase=="confirm" then self.trade:review(v)
@@ -79,14 +97,19 @@ return function(Trade,Match,Lobby)
     end
     local side=v.side
     if v.done then
+      if self.match and self.match.reward and hit("select") then
+        self.breakdown=not self.breakdown
+        return
+      end
       if hit("a") or hit("b") then
         r:respond("back")
-        self.trade,self.match=nil,nil
+        self.trade,self.match,self.breakdown=nil,nil,nil
       end
       return
     end
     if v.phase=="battle" then
       local m=self.match
+      Recovery.resume(m,r.clock())
       if self.overlay then
         m:update(idle,dt)
         self.overlay:controls(hit,true)
@@ -123,6 +146,12 @@ return function(Trade,Match,Lobby)
     local r=self.room
     local d,v=self.draft,r.invitation
     local line,row,option=ui.line,ui.row,ui.option
+    if self.match and self.match.paused and v and v.phase=="battle" then
+      row(34,"Battle paused",ui.sun)
+      line(61,"Waiting for players")
+      line(83,"Reconnect over Wi-Fi")
+      return
+    end
     if r.command or r.quiet then
       row(42,r.quiet and "Lost signal" or "Sending...",ui.sun)
       line(68,"Waiting for room")
@@ -162,15 +191,26 @@ return function(Trade,Match,Lobby)
     local label=trade and "Trade test" or "Challenge"
     row(3,label.."   #"..v.other,ui.mint)
     if v.done then
-      if v.phase=="complete" then
+      if self.match and self.match.reward and (v.phase=="complete" or wins[v.phase]) then
         local m=self.match
+        if self.breakdown then
+          row(3,"XP preview by slot",ui.mint)
+          for i,index in ipairs(m.order) do
+            local mon=m.game.save.party[index]
+            local earned=m.reward.xp[index]
+            local amount=earned and "+"..earned or m.engine.entered[side][i] and "0" or "Bench"
+            line(7+i*16,"#"..index.." "..mon.species.." "..amount,earned and ui.sun or nil)
+          end
+          line(125,"SELECT Back   A Done")
+          return
+        end
         line(23,m.winner==0 and "Draw" or m.winner==side and "You won" or "You lost",ui.sun)
-        line(40,"Turn "..m.turn.."   "..m.hash:sub(1,8))
+        line(40,v.phase~="complete" and results[v.phase] or "Turn "..m.turn.."   "..m.hash:sub(1,8))
         line(55,"You "..healthLabel(m.engine.owners[side]))
         line(68,"Foe "..healthLabel(m.engine.owners[3-side]))
         line(84,"Preview only   "..m.reward.wins.."W "..m.reward.losses.."L",ui.sun)
         line(98,string.format("%d XP   Cash %+d",m.reward.total,m.reward.amount),ui.mint)
-        option(117,"A  Done",true)
+        option(117,"A Done   SELECT XP",true)
         return
       end
       line(28,results[v.phase],ui.sun)

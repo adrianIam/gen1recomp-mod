@@ -67,6 +67,13 @@ return function(mod,Team,Action,Engine,Quiz,learner,draw,Rewards)
     self.phase="send"
   end
 
+  function M:result(winner,disconnected)
+    if not self.engine or self.turn==0 then return end
+    self.winner=winner
+    self.reward=Rewards.preview(self,disconnected)
+    self.hash=self.hash or self.start
+  end
+
   local function choose(s,kind,pick)
     s.kind,s.pick=kind,pick or 0
     if kind=="move" or kind=="struggle" then
@@ -105,8 +112,8 @@ return function(mod,Team,Action,Engine,Quiz,learner,draw,Rewards)
       end
     elseif s.phase=="leave" then
       scroll(s,hit,2)
-      if hit("a") and s.cursor==2 then s.room:respond("cancel")
-      elseif hit("a") or hit("b") then s.phase="command";s.cursor=1 end
+      if hit("a") and s.cursor==2 then s.room:respond("forfeit")
+      elseif hit("a") or hit("b") then s.phase=s.confirmReturn or "command";s.confirmReturn=nil;s.cursor=1 end
     elseif s.phase=="moves" then
       scroll(s,hit,#b.player.curMoves)
       if hit("b") then s.phase="command";s.cursor=1
@@ -178,8 +185,7 @@ return function(mod,Team,Action,Engine,Quiz,learner,draw,Rewards)
         assert(reply==s.hash,"Divergent turn")
         s.phase="summary"
         if s.engine.winner then
-          s.winner=s.engine.winner
-          s.reward=Rewards.preview(s,false)
+          s:result(s.engine.winner,false)
           s.room:respond("finish")
           s.phase="final"
         end
@@ -192,9 +198,12 @@ return function(mod,Team,Action,Engine,Quiz,learner,draw,Rewards)
         else s.phase="ready" end
       end
     elseif phase~="final" then command(s,hit) end
-    if phase==s.phase and (phase=="check" or phase=="teams" or phase=="send" or
-        phase=="ready" or phase=="verify" or phase=="swap") and hit("b") then
-      s.room:respond("cancel")
+    if phase==s.phase and hit("b") then
+      if phase=="check" or phase=="teams" or phase=="ready" and s.turn==0 then s.room:respond("cancel")
+      elseif phase=="send" or phase=="ready" or phase=="swap" or phase=="verify" then
+        s.confirmReturn=phase
+        s.phase,s.cursor="leave",1
+      end
     end
   end
 

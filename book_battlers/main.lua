@@ -63,11 +63,12 @@ return function(mod)
   local Pair=part("lan_pair.lua")
   local Engine=part("lan_battle.lua")(mod,turns,damage)
   local Quiz=part("lan_quiz.lua")(mod,bank,Q,makeDeck,makeMastery,Timer,view,Pair,Engine)
-  local Lab=part("lan_lab.lua")(turns,Pair,part("lan_roster.lua"),part("lan_presence.lua"),part("lan_invite.lua"),part("lan_exchange.lua"))
+  local Lab=part("lan_lab.lua")(turns,Pair,part("lan_roster.lua"),part("lan_presence.lua"),part("lan_invite.lua"),part("lan_exchange.lua"),
+    part("lan_recovery.lua"),part("lan_handoff.lua"))
   local sessions=part("lan_session.lua")(mod,part("lan_world.lua"))
   local Match=part("lan_match.lua")(mod,part("lan_team.lua"),part("lan_action.lua")(Attack),
     Engine,Quiz,learner,part("lan_match_view.lua")(view),part("lan_rewards.lua"))
-  local Requests=part("lan_requests.lua")(part("lan_trade.lua"),Match,part("lan_lobby.lua"))
+  local Requests=part("lan_requests.lua")(part("lan_trade.lua"),Match,part("lan_lobby.lua"),part("lan_recovery.lua"))
   local labId=part("lan_screen.lua")(mod,view,Lab,Q.random,Quiz,part("lan_lobby.lua"),sessions,Requests)
   part("settings.lua")(mod,settings,view,bank,dexId,labId)
 

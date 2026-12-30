@@ -10,7 +10,7 @@ function R.host(room)
 end
 
 function R.add(room,peer)
-  for i=2,R.capacity do
+  for i=1,R.capacity do
     if not room.slots[i] then
       peer.slot,peer.admitted=i,room.revision+1
       room.slots[i]=peer
@@ -64,7 +64,7 @@ function R.snapshot(room,now)
 end
 
 function R.accept(room,tail)
-  local slot,rev,body=tail:match("^ ([2-8]) ([1-9]%d*) (%S+)$")
+  local slot,rev,body=tail:match("^ ([1-8]) ([1-9]%d*) (%S+)$")
   if not slot or #rev>10 or #body~=3*R.capacity then return end
   slot,rev=tonumber(slot),tonumber(rev)
   if room.slot and slot~=room.slot then return end
@@ -81,7 +81,8 @@ function R.accept(room,tail)
       count=count+1
     end
   end
-  if not seats[1] or not seats[slot] or seats[1].status=="L" or seats[1].status=="C" then return end
+  local host=seats[room.hostSlot or 1]
+  if not host or not seats[slot] or slot==room.hostSlot or host.status=="L" or host.status=="C" then return end
   room.slots,room.slot,room.joined=seats,slot,count-1
   room.revision,room.snapshot=rev,body
   return true

@@ -1,7 +1,8 @@
 -- Host-owned invitations. One outstanding request per join. Retry the
 -- same command until the host echoes its number in a versioned snapshot.
 local I={}
-local finished={timers=true,funds=true,short=true,failed=true,complete=true,declined=true,cancelled=true,left=true,busy=true,swapped=true}
+local finished={firstout=true,secondout=true,firstlost=true,secondlost=true,void=true,
+  timers=true,funds=true,short=true,failed=true,complete=true,declined=true,cancelled=true,left=true,busy=true,swapped=true}
 local function integer(s)
   if s and #s<=9 and s:match("^%d+$") and tostring(tonumber(s))==s then return tonumber(s) end
 end
@@ -61,7 +62,8 @@ local function action(room,p,body,now)
       else publish(o,"battle") end
     end
   elseif o.phase=="battle" then
-    if op=="short" or op=="failed" or op=="funds" then publish(o,op)
+    if op=="forfeit" then publish(o,side==1 and "firstout" or "secondout")
+    elseif op=="short" or op=="failed" or op=="funds" then publish(o,op)
     elseif op=="finish" then
       o.finished=o.finished or {}
       o.finished[side]=true
@@ -85,10 +87,23 @@ function I.receive(room,p,tail,now)
   changed(p)
 end
 
-function I.detach(p)
+function I.detach(p,expired,majority)
   local o=p.offer
-  if o and not finished[o.phase] then publish(o,"left") end
+  if o and not finished[o.phase] then
+    if expired and o.phase=="battle" then
+      local other=o.players[p.slot==o.slots[1] and 2 or 1]
+      if majority and other.status~="L" then
+        publish(o,p.slot==o.slots[1] and "firstlost" or "secondlost")
+      else publish(o,"void") end
+    else publish(o,"left") end
+  end
   p.offer=nil
+end
+
+function I.void(slots)
+  for _,p in pairs(slots) do
+    if p.offer and p.offer.phase=="battle" then publish(p.offer,"void") end
+  end
 end
 
 local function snapshot(p)

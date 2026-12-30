@@ -36,7 +36,7 @@ return function(view)
       if p=="command" then
         option(51,"Fight",s.cursor==1)
         option(70,"Switch",s.cursor==2)
-        option(89,"End test",s.cursor==3)
+        option(89,"Forfeit",s.cursor==3)
         if s.retry[s.side] then line(109,"Retry pending",ui.sun) end
         line(128,"A Select  START Timers")
       else
@@ -52,10 +52,10 @@ return function(view)
       end
       line(128,p=="party" and "A Switch   B Back" or "A Send out")
     elseif p=="leave" then
-      row(4,"End test for both?",ui.coral)
-      line(31,"Quizdex keeps answers.")
+      row(4,"Forfeit this match?",ui.coral)
+      line(31,"Foe wins the prize.")
       option(64,"Keep playing",s.cursor==1)
-      option(84,"End test",s.cursor==2)
+      option(84,"Forfeit",s.cursor==2)
       line(127,"A Select   B Back")
     elseif p=="summary" or p=="final" then
       row(1,"Turn "..s.turn.."   "..s.hash:sub(1,8),ui.mint)
@@ -71,7 +71,7 @@ return function(view)
     else
       row(27,waiting[p] or "Please wait",ui.mint)
       line(57,"Player #"..s.other)
-      if p~="resolve" then line(128,"B Cancel test") end
+      if p~="resolve" then line(128,e and s.turn>0 and "B Forfeit menu" or "B Cancel test") end
     end
   end
 end

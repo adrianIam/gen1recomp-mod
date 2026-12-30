@@ -8,7 +8,7 @@
 
 Multiplayer is optional within the existing Pokequiz mod. Up to **eight players including the host** use separate devices on the same Wi-Fi network. Players discover local sessions automatically and enter a PIN to join.
 
-The host plays normally and has administrative controls. They confirm each player's timer, including their own, before that player can start their first pair test. Each new seat starts at **10 seconds** in the editor. The host can choose **1–99 seconds** and adjust the value during the session. These settings belong to the room and leave solo timers unchanged. If the host leaves or disconnects, another connected player takes over automatically.
+The host plays normally and has administrative controls. They confirm each player's timer, including their own, before that player can start their first pair test. Each new seat starts at **10 seconds** in the editor. The host can choose **1–99 seconds** and adjust the value during the session. These settings belong to the room and leave solo timers unchanged. Offer **Leave room** to everyone, including the host. Pass hosting automatically when possible.
 
 Players see each other on the same map as walking avatars without names or seat numbers above them. Seat numbers remain in the room list. Players can interact and can walk through one another. Each keeps their own story, badges, inventory and save. Two players can stand in the same Gym even if only one has defeated its leader. Neither player's story events advance the other's game.
 
@@ -80,6 +80,8 @@ Only Pokémon on the winning side that actually entered battle earn XP. Use the 
 A disconnected battler has **60 seconds** to reconnect. If they do not return, the remaining player wins. When the missing player was also the session host, transfer hosting independently of the battle's reconnection window.
 
 Round each recipient’s XP to the nearest whole point, with a minimum of one below level 100. Cap XP at level 100. Max-level entrants earn zero. A draw or loss of both battlers gives no win, loss, XP or prize. Keep Quizdex outcomes already recorded.
+
+A connected player must confirm a forfeit before leaving an active battle. The opponent wins and the ordinary agreed prize applies. This differs from an expired disconnect, which voids the prize.
 
 ## Interrupted play
 

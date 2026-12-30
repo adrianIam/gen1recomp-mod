@@ -8,7 +8,7 @@ return function(mod,World)
     if entry then
       hidden[game]=nil
       World.clear(entry)
-      entry.room:close()
+      if entry.room.error then entry.room:close() else entry.room:leave() end
     end
   end
   local function current(game)

@@ -38,7 +38,7 @@ package.loaded.socket={udp4=function()
     settimeout=function() return u:settimeout(0) end,setoption=function() return 1 end,
     sendto=function(_,msg,_,port)
       assert(#msg<=1200 and not msg:find("PRIVATE"))
-      assert(not msg:find("FIXMON") or msg:find("^PQL6 duel "))
+      assert(not msg:find("FIXMON") or msg:find("^PQL7 duel "))
       return u:sendto(msg,"127.0.0.1",port==47683 and hostPort or port)
     end,
     receivefrom=function(_,len)
@@ -263,7 +263,7 @@ assert(h("a"):find("P1 Turn 1"))
 assert(g("a"):find("P2 Turn 1"))
 assert(h("start"):find("Your turn"))
 h("b")
-clock=clock+31
+for j=1,31 do clock=clock+1;h();g() end
 local s1,s2=wait("No attacks")
 assert(writes==2 and s1:find("P1 timeout") and s2:find("P2 timeout"))
 h("a");g("a")
@@ -271,10 +271,13 @@ wait(">|Fight")
 h("a");g("a")
 wait("FIX_CUT")
 assert(h("a"):find("Turn 2 Retry") and g("a"):find("Turn 2 Retry"))
+local keypad={[h]=0,[g]=0}
 local function play(device,screen)
   local k
   if screen:find("Incorrect") or screen:find("Try again") then k="b"
-  elseif screen:find("SELECT Read") then k=({"right","down","left","up","a"})[math.random(5)]
+  elseif screen:find("SELECT Read") then
+    keypad[device]=keypad[device]%8+1
+    k=({"a","right","a","down","a","left","a","up"})[keypad[device]]
   elseif screen:find("START Timers") or screen:find("A Move") then k="a" end
   return device(k)
 end
@@ -289,6 +292,23 @@ assert(l:match("Turn %d+ %x+")==r:match("Turn %d+ %x+"))
 assert(l:find("You won") and r:find("You lost") or l:find("You lost") and r:find("You won"))
 dismiss()
 assert(not Runtime.wantsHook("battle.turn_order"))
+h("b")
+-- Connected forfeits require a second input and use the ordinary prize.
+h("a");h("select");h("a");h("a");h("up");h("a")
+wait("Waiting for reply","Accept invitation?")
+g("down");g("a")
+wait("Pick 1/1")
+h("a");g("a");h("a");g("a")
+wait(">|Fight")
+assert(g("b"):find(">|Keep playing",1,true))
+assert(g("a"):find(">|Fight",1,true))
+g("b");g("down");g("a")
+l,r=wait("You won","You lost")
+assert(l:find("Cash +1",1,true) and r:find("Cash -1",1,true))
+assert(h("select"):find("XP preview by slot"))
+assert(g("select"):find("#1 FIXMON_C 0"))
+assert(h("select"):find("Preview only"))
+dismiss()
 h("b")
 local after=writes
 assert(h("down"):find(">|Pair test",1,true))

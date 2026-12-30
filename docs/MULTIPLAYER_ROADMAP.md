@@ -22,10 +22,13 @@ The largest risks are coordinating several pairs through an engine built for two
 | 8. Recovery and host migration | Restore interrupted matches, enforce the 60-second rule and pass hosting to a connected player. | Reconnect before expiry, let a separate match expire and transfer hosting during active play. Verify unrelated activities continue. Reconcile interrupted trades and payouts on restart. |
 | 9. Regression and release review | Run the [full matrix](MULTIPLAYER_TESTING.md), including mixed activities on eight devices. Document supported builds and known limits. | Report simulated and live results separately. Check existing profiles, solo battles, native links and clean shutdown. Update player-facing installation and control guides to match verified behaviour. |
 
-## Decisions to revisit
+## Current integration status
 
-- Before team selection, settle roster selection and ineligible parties.
-- Before persistent changes, agree on incomplete trades, wallet limits, XP rounding, maximum level and outstanding payments.
-- Before recovery, decide host succession, split sessions and ambiguous match outcomes.
+- Stages 5–6 have a playable [battle and recovery test](LAN_TEST.md). The separate Stage 4 hardware result is pending. Do not use the two builds in one room.
+- Stage 7 calculates previews including XP by entrant, match W/L and prize. Quizdex records local first outcomes. Adventure saves, persistent awards, records and live trades remain outside the test.
+- Stage 8 exercises same-session reconnects, majority decisions and host succession. The disposable write model needs a verified engine integration before persistent changes.
+- Stage 9 has automated regression results. The remaining hardware matrix, native links, interrupted native saves and release approval are open.
 
-Keep the [gameplay specification](MULTIPLAYER.md#decisions-still-open) as the central list of unresolved choices. Each stage should report what worked, the exact build tested, any remaining uncertainty and which regression checks ran.
+## Next review
+
+Use the [agreed rules](MULTIPLAYER.md) for team selection, prizes, records, recovery, host succession and split rooms. Ask the maintainer before introducing any new gameplay choice. Record simulated and live results separately in the [validation handoff](MULTIPLAYER_VALIDATION.md).

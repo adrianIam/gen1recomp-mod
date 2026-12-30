@@ -3,7 +3,8 @@ local socket=require("socket")
 local random=dofile("book_battlers/questions.lua").random
 local turns=dofile("book_battlers/lan_turn.lua")
 local Lab=dofile("book_battlers/lan_lab.lua")(turns,dofile("book_battlers/lan_pair.lua"),
-  dofile("book_battlers/lan_roster.lua"),dofile("book_battlers/lan_presence.lua"),dofile("book_battlers/lan_invite.lua"),dofile("book_battlers/lan_exchange.lua"))
+  dofile("book_battlers/lan_roster.lua"),dofile("book_battlers/lan_presence.lua"),dofile("book_battlers/lan_invite.lua"),dofile("book_battlers/lan_exchange.lua"),
+  dofile("book_battlers/lan_recovery.lua"),dofile("book_battlers/lan_handoff.lua"))
 local loops={}
 local now=0
 local function open(host,port)

@@ -115,10 +115,10 @@ function P.tick(room,now,send)
         for i=1,room.roster.capacity do
           local p=current(room.slots[i],now)
           if i~=slot and p and p.map==here.map then
-            if slot==1 then nearby[i]=p else entries[#entries+1]=i..p.wire end
+            if slot==room.slot then nearby[i]=p else entries[#entries+1]=i..p.wire end
           end
         end
-        if slot~=1 then
+        if slot~=room.slot then
           local body=room.revision.." "..viewer.visit.." "..(#entries>0 and table.concat(entries) or "-")
           local msg=report(viewer,body,now)
           if msg then send(room,viewer.ip,viewer.port,"field "..viewer.tag.." "..msg) end

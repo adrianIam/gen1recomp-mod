@@ -153,17 +153,17 @@ For a live spacing check, use a fresh topic containing three questions. Miss the
 
 ## LAN LAB diagnostic
 
-Follow the [two-device guide](LAN_TEST.md) for the live check. This test build adds the manifest's `network` permission. Selecting Host or Join in [lan_screen.lua](../book_battlers/lan_screen.lua) opens a nonblocking IPv4 UDP socket. The screen owns the socket until B on the main room screen hands it to [lan_session.lua](../book_battlers/lan_session.lua). Its `core.update` wrapper polls a hidden room only for the original game and save and always delegates to the engine. Reopening LAN LAB reclaims that room. Leave or Close, a return to title, save replacement and session end release it. A room error closes the socket and is shown on return. The lab leaves native link handlers alone. [lan_lab.lua](../book_battlers/lan_lab.lua) has no game, storage or party reference.
+Follow the [two-device guide](LAN_TEST.md) for the live check. This test build adds the manifest's `network` permission. Selecting Host or Join in [lan_screen.lua](../book_battlers/lan_screen.lua) opens a nonblocking IPv4 UDP socket. The screen owns the socket until B on the main room screen hands it to [lan_session.lua](../book_battlers/lan_session.lua). Its `core.update` wrapper polls a hidden room only for the original game and save and always delegates to the engine. Reopening LAN LAB reclaims that room. Leaving, a return to title, save replacement and session end release it. A room error closes the socket and is shown on return. The lab leaves native link handlers alone. [lan_lab.lua](../book_battlers/lan_lab.lua) has no game, storage or party reference.
 
-Only matching `PQL6` builds participate. The guest broadcasts a discovery request once per second. Only private, link-local and loopback IPv4 sources are accepted. The host replies with a room ID. A guest sends a temporary PIN to its chosen host in plaintext. This is a trusted-network diagnostic. The PIN helps players select the intended room and provides no protection from someone monitoring the network.
+Only matching `PQL7` builds participate. The guest broadcasts a discovery request once per second. Only private, link-local and loopback IPv4 sources are accepted. The host replies with a room ID. A guest sends a temporary PIN to its chosen host in plaintext. This is a trusted-network diagnostic. The PIN helps players select the intended room and provides no protection from someone monitoring the network.
 
 The host checks up to seven guests independently. Both peers check the exact fixture strings and compute the expected outcome with [lan_turn.lua](../book_battlers/lan_turn.lua). The scripted cases exercise proportional Speed bonuses with different timers, retries, wrong answers, priority, either or both timeouts, and a genuine tie. This probe reports a tie without consuming battle randomness. It never changes the link battle handlers.
 
-[lan_roster.lua](../book_battlers/lan_roster.lua) assigns seat #1 to the host and #2–8 to guests. Each heartbeat includes the recipient seat, a revision and eight three-character entries for status and seconds. A zero time means pending. Guests reject stale, conflicting and malformed updates. The next full list can repair a lost update. [lan_lobby.lua](../book_battlers/lan_lobby.lua) displays up to five rows and scrolls to keep the cursor visible. The editor holds the original join object so a new occupant cannot inherit an open edit.
+[lan_roster.lua](../book_battlers/lan_roster.lua) initially assigns seat #1 to the host and #2–8 to guests. After handover the seat number stays with its occupant and the Host label moves. Each heartbeat includes the recipient seat, a revision and eight three-character entries for status and seconds. A zero time means pending. Guests reject stale, conflicting and malformed updates. The next full list can repair a lost update. [lan_lobby.lua](../book_battlers/lan_lobby.lua) displays up to five rows and scrolls to keep the cursor visible. The editor holds the original join object so a new occupant cannot inherit an open edit.
 
 Every seat needs host timer confirmation before Pair test or Challenge. Invitations work independently. The editor starts at 10 seconds with a 1–99 range. The room never writes these values into solo options. START during a pair opens the list. A host edit uses the same controls there. The question clock continues and the list consumes input so a confirmation cannot also submit a quiz answer.
 
-The guest retries a join for up to ten seconds. After joining, four seconds of silence displays a warning. At 60 seconds of silence the lab expires the peer. Short interruptions can recover on the same socket. Closing the host ends this test room. No battle forfeits, host elections or durable reconnects occur here.
+The guest retries a join for up to ten seconds. After joining, four seconds of silence displays a warning. At 60 seconds of silence the lab expires the peer. Short interruptions can recover on the same socket. A deliberate leave passes hosting directly when possible. Reconnecting after a restart or endpoint change is unsupported.
 
 ### Shared map presence
 
@@ -183,20 +183,29 @@ Motion updates run at about 12 Hz. Unchanged messages repeat after a second to r
 
 ### Competitive matches
 
-[lan_match.lua](../book_battlers/lan_match.lua) checks the engine version, battle data fingerprint, format and prize before the [team picker](../book_battlers/lan_match_view.lua). [lan_team.lua](../book_battlers/lan_team.lua) encodes only the selected species, moves, PP Ups, DVs and stat experience. The original slot mapping stays local. [lan_exchange.lua](../book_battlers/lan_exchange.lua) relays one committed payload per player and sequence through the host. Only duel frames can exceed 120 bytes, with a 1200-byte datagram limit. The previous result stays available while the next exchange is incomplete. The host captures timers when both players are ready for a turn.
+[lan_match.lua](../book_battlers/lan_match.lua) checks the engine version, battle data fingerprint, format and prize before the [team picker](../book_battlers/lan_match_view.lua). [lan_team.lua](../book_battlers/lan_team.lua) encodes only the selected species, moves, PP Ups, DVs and stat experience. The original slot mapping stays local. [lan_exchange.lua](../book_battlers/lan_exchange.lua) relays one committed payload per player and sequence through the host. Only duel and handover data can exceed 120 bytes, with a 1200-byte datagram limit. The previous result stays available while the next exchange is incomplete. The host captures timers when both players are ready for a turn.
 
 [lan_action.lua](../book_battlers/lan_action.lua) checks move legality against the same snapshot on both devices and derives retries from earlier commitments. The local challenge uses the ordinary Quizdex and deck. [lan_battle.lua](../book_battlers/lan_battle.lua) runs both commands through a private LinkBattle, tracks entrants, and compares both actions, order, RNG draw count, active slots, winner and engine signatures. Free replacements are exchanged together. [lan_rewards.lua](../book_battlers/lan_rewards.lua) calculates previews against original party slots and level spans. No preview writes a save.
 
 [lan_matches.lua](../tests/lan_matches.lua) drives eight loopback clients through four concurrent matches using the pinned upstream fixtures. It exercises dropped and duplicated packets, a voluntary switch between a wrong answer and its retry, timeout with a timer change, replacements, end results and independent Quizdex writes. The sandbox suite also plays a challenge via button input and verifies both original saves on every frame.
 
+### Recovery and settlement tests
+
+[lan_recovery.lua](../book_battlers/lan_recovery.lua) computes a strict majority, selects the oldest join with a seat tie-break and freezes the local question clock during a detected interruption. [lan_handoff.lua](../book_battlers/lan_handoff.lua) sends snapshots of verified seats, LAN endpoints, admission order, timers and open invitations. Members of a trusted room can see this information, including test picks and votes. No team payloads or learner data are in the snapshot.
+
+On Leave room the host names a successor. After silence, peers exchange votes tied to the last roster revision and hosting term. A candidate needs more than half the last verified membership. Without a majority the room pauses and expires after 60 seconds. A new host keeps its seat and UDP socket, generates a new PIN and opens a discovery listener on the standard port. Each participant resends its last completed exchange so a slower peer can retrieve the missing reply. The original host can reconnect on its original endpoint. The two-turn diagnostic ends on a leadership change. Never rely on the lab to tolerate untrusted participants, simultaneous topology changes or a game restart.
+
+[lan_recovery.lua](../tests/lan_recovery.lua) in tests simulates datagrams, time and partitions. [lan_settlement.lua](../tests/lan_settlement.lua) is a separate disposable model. It saves the local operation and receipt together, blocks conflicting work until the peer records match, then completes missing writes on reload. It assumes a completed file write is intact. It never loads a real save. This test cannot authorize native trades or awards.
+
 ### Local checks
 
-Run from the mod repository root with Lua 5.3 or newer. Only the third test requires LuaSocket. It binds to loopback and redirects discovery to the host's local port.
+Run from the mod repository root with Lua 5.3 or newer. Only the UDP test requires LuaSocket. It binds to loopback and redirects discovery to the host's local port.
 
 ```sh
 lua tests/quizdex.lua
 lua tests/lan_lab.lua
 lua tests/lan_udp.lua
+lua tests/lan_recovery.lua
 git diff --check
 ```
 
@@ -225,6 +234,7 @@ POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_paired.lua" "$MOD"
 POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_screens.lua" "$MOD"
 POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_world.lua" "$MOD"
 POKEPORT_DATA_DIR=tests/fixture_data lua5.3 "$MOD/tests/lan_matches.lua" "$MOD"
+lua5.3 "$MOD/tests/lan_settlement.lua" "$MOD"
 ```
 
 Expect 105 mirrored trials, two pairs on four sockets with increases and decreases across fresh questions and retries, and a sandbox screen pass. The sandbox checks background visibility, nearby and remote invitations, native test exchanges, cancellation, unchanged serialized playthroughs, live timer edits, both SYNC summaries and cleanup. The [two-world test](../tests/lan_world.lua) uses synthetic maps with the pinned controller, collision, field draw path, two local sockets and two in-memory saves. It checks crossing, local sign priority, the unclaimed interaction, delayed prompts, map rebuilds, session cleanup and the unchanged local save during a remote warp and departure. See [results and limits](MULTIPLAYER_VALIDATION.md#stage-2-room-results). The test compares draws directly in the mirrored trials. The live summaries compare the order, draw count and engine signatures. No mod files need to be copied into the engine for these tests.

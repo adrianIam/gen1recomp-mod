@@ -21,6 +21,7 @@ end
 
 function Lobby:controls(hit,quiz)
   local r=self.room
+  self.host=r.mode=="host"
   if self.page=="leave" then
     if hit("b") then self.page=nil
     elseif hit("up") or hit("down") then self.confirm=not self.confirm
@@ -70,25 +71,26 @@ function Lobby:controls(hit,quiz)
   end
 end
 
-local function name(slot,me)
-  return "#"..slot..(slot==1 and " Host" or "")..(slot==me and " (you)" or "")
+local function name(slot,me,host)
+  return "#"..slot..(slot==host and " Host" or "")..(slot==me and " (you)" or "")
 end
 
 function Lobby:draw(ui,quiz)
   local row,option,line=ui.row,ui.option,ui.line
   local r=self.room
   local mine=r.slots[r.slot]
-  local leave=self.host and "Close room" or "Leave room"
+  self.host=r.mode=="host"
+  local leave="Leave room"
   local clock=quiz and quiz.clock
   local countdown=clock and ("Your turn  "..math.ceil(clock.left).."s left")
   if self.page=="leave" then
     row(3,leave.."?",ui.coral)
-    line(30,self.host and "Everyone disconnects." or "Your seat is released.")
+    line(30,self.host and "Hand over if possible" or "Your seat is released.")
     option(58,"Stay in room",not self.confirm)
     option(78,leave,self.confirm)
     line(128,"A Select   B Cancel",ui.sun)
   elseif self.page=="edit" then
-    row(2,"Timer  "..name(self.slot,r.slot),ui.mint)
+    row(2,"Timer  "..name(self.slot,r.slot,r.hostSlot),ui.mint)
     line(23,self.peer.seconds and "From next turn" or "Confirm to enable play")
     option(43,"<  "..self.seconds..(self.seconds==1 and " second  >" or " seconds  >"),true)
     line(65,"Left/right  +/- 1")
@@ -109,7 +111,7 @@ function Lobby:draw(ui,quiz)
       local p=list[j]
       local state=labels[p.status] or "Ready"
       if state=="Ready" and not p.seconds then state="Pending" end
-      local who="#"..p.slot..(p.slot==1 and " Host" or p.slot==r.slot and " You" or "")
+      local who="#"..p.slot..(p.slot==r.hostSlot and " Host" or p.slot==r.slot and " You" or "")
       option(18+18*(j-first),who.." "..state,j==index,p.seconds and (p.seconds.."s") or "--")
     end
     local hint=self.host and "-- needs a timer" or "Host controls timers"

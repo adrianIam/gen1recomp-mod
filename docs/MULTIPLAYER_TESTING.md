@@ -4,6 +4,8 @@
 
 **29 December 2026.** The [two-device offline Wi-Fi test](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) passed in both host and guest roles. This covers discovery, joining and rejoining within R2. The lab's 8/8 score counts scripted turn comparisons. The subsequent [live Pair test](MULTIPLAYER_VALIDATION.md#live-pair-test) passed two quiz turns, room return and R7 on the Stage 1 screens. The tester confirmed Quizdex was unchanged. The [room checklist](LAN_TEST_STAGE2.md) passed on two devices. The [Stage 3 map checklist](LAN_TEST_STAGE3.md) passed on two devices. Use the [Stage 4 checklist](LAN_TEST_STAGE4.md) for R5. See [automated results and limitations](MULTIPLAYER_VALIDATION.md#automated-evidence-and-limits) before marking a case complete.
 
+The [current test build](LAN_TEST.md) adds competitive battles and same-session recovery. Run prize, XP and W/L checks as previews. The [disposable settlement experiment](../tests/lan_settlement.lua) is separate from the live game.
+
 ## Baseline and setup
 
 Run the existing [single-player suite](DEVELOPMENT.md#run-the-tests) with Lua 5.3 or newer from the repository root.
@@ -48,17 +50,17 @@ Use two players with different question banks. Capture the same turn on both dev
 2. **Participation.** For a synthetic level span of 2,000 XP, check gains of 200, 300 and 400 in 1v1, 3v3 and 6v6 respectively. Include a winner's Pokémon that entered and fainted, an unused reserve and a losing participant. Only the winner's entrants qualify. Test a level crossing and any resulting move-learning or evolution prompts separately.
 3. **Money and records.** Start both wallets at 1,000. Agree on 200. After a win expect 1,200 and 800, one win and one loss. Repeat against the same player and expect 1,400 and 600 with full XP again. Replay the same result message and expect no further change.
 4. **Friendly match.** Agree on zero. Check unchanged balances, full participation XP, the personal record and normal Quizdex progress.
-5. **Future persistent trade check.** Stage 4 uses disposable samples only. Once a recovery policy is approved and implemented, use disposable saves. Cancel at final confirmation on one device and verify no exchange. Then confirm on both, restart both games and verify ownership, including a trade evolution where eligible. Repeat while another pair battles.
+5. **Future persistent trade check.** Stage 4 uses disposable samples only. Once recovery is proven in the native save path, use disposable saves. Cancel at final confirmation on one device and verify no exchange. Then confirm on both, restart both games and verify ownership, including a trade evolution where eligible. Repeat while another pair battles.
 
 ## Interruptions and recovery
 
 | Case | Disruption | Check |
 | --- | --- | --- |
 | D1 | Lose one player at the question, answer and turn-resolution screens in separate runs. Return after 59 seconds. | Resume the same match without a second first outcome, action or reward. |
-| D2 | Keep one player offline through the 60-second deadline, then reconnect late. | The remaining trainer wins exactly once. A late join cannot reopen the result. Check the outstanding payment under the agreed recovery policy. |
+| D2 | Keep one player offline through the 60-second deadline, then reconnect late. | With a strict majority the remaining trainer wins exactly once. Disconnects void the prize. A late join cannot reopen the result. Check the outstanding payment under the agreed recovery policy. |
 | D3 | Have the host leave normally, then repeat with abrupt Wi-Fi loss while the host battles. | Another connected player inherits hosting automatically. Preserve timer settings and other pairs. The missing host's own battle still uses the 60-second rule. |
 | D4 | Interrupt a trade or prize transfer immediately before and after each device saves. Restart in both orders. | Inspect both saves for missing or duplicated Pokémon, repeated awards and money imbalance. Report any unresolved state explicitly. |
-| D5 | Disconnect both battlers or split the room into two groups. | Record the observed state on each device. The outcome policy is [open](MULTIPLAYER.md#decisions-still-open). Check for conflicting results before marking recovery complete. |
+| D5 | Disconnect both battlers or split the room into two groups. | Record the observed state on each device. Without a strict majority, pause and [end unresolved battles without rewards](MULTIPLAYER.md#interrupted-play) after 60 seconds. Check for conflicting results before marking recovery complete. |
 
 ## Report a run
 

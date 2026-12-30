@@ -100,7 +100,7 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions,Requests)
         end
         if entry and not entry.multiple then hide();return end
         local action=lobby:controls(hit)
-        if action=="close" then stop()
+        if action=="close" then lab:leave();stop()
         elseif action=="invite" then requests:start(lobby.slot,lab.revision)
         elseif action=="hide" then hide()
         elseif action=="play" then
@@ -127,7 +127,10 @@ return function(mod,view,Lab,random,Quiz,Lobby,sessions,Requests)
         end
       end
     end
-    function s:exit() stop() end
+    function s:exit()
+      if lab and not lab.error then lab:leave() end
+      stop()
+    end
     function s:update(dt)
       local ok,err=pcall(controls,dt)
       if not ok then

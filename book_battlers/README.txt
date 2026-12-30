@@ -22,8 +22,10 @@ own player stays visible if you overlap. Each player keeps their own
 story progress. Different floors and maps are separate. Remote players
 use the walking appearance even while riding or surfing.
 
-Reopen START > LAN LAB to see the room. Choose Leave room or Close room
-and confirm to disconnect. Closing the host room ends it for everyone.
+Reopen START > LAN LAB to see the room. Choose Leave room and confirm.
+A departing host hands the room to the longest-connected player when
+possible. Seats stay the same. The new host gets a new PIN for arrivals.
+Check Players & timers to see who is marked Host.
 
 INVITATIONS AND TEST TRADES
 
@@ -52,6 +54,17 @@ Press A to continue. A replacement after a faint is free.
 Challenge answers count in your own Quizdex, even after a cancellation.
 Only the first outcome of a question counts. XP, cash and W/L are
 previews for this match. They do not change your adventure or records.
+On a result press SELECT to see XP by original party slot. A exits.
+To concede during play, choose Forfeit and confirm. The opponent wins.
+The normal prize is included in the preview.
+
+If Wi-Fi drops, leave both games open. Return on the same network with
+the same game session within 60 seconds. The clock pauses when the room
+detects the loss. With a majority still connected, a missing battler
+loses after 60 seconds. No cash changes on disconnect. Without a majority
+(including a two-device split) an unresolved battle ends without rewards.
+Answers already recorded in Quizdex remain. A restart or changed network
+address cannot resume a match. Host handover and reconnection are tests.
 
 Trade test uses two disposable samples per player. Accept the invitation,
 then each choose a sample. Check Give and Get. Cancel is selected first.
@@ -64,7 +77,7 @@ PAIR TEST AND TIMERS
 
 Pair test and Challenge require timers. You can explore as soon as you join.
 Look for > on the selected action or player. Each player has a number.
-The host is #1. On the host, open Players & timers. Choose a player and
+The first host is #1. On the host, open Players & timers. Choose a player and
 press A. Each new timer starts at 10 seconds. Use Left/Right to change
 by 1 or Up/Down by 10, from 1 to 99 seconds. A confirms and B cancels.
 Confirm both players before a match, including yourself if playing. Guests
@@ -83,7 +96,9 @@ while menus are open. Players on the same map receive each other's
 positions and facing. This data, the PIN, seat numbers, timers, grades,
 invitation terms, picks and confirmations travel unencrypted. A battle
 also sends selected species, DVs, stat experience, moves, PP Ups, actions
-and answer times via the host. Names, other party members, wallet,
+and answer times via the host. For handover, verified room members also
+receive local network addresses, ports, join order, timers and active
+offer details. Names, unselected party members, wallet,
 saves, questions, answer choices and learner histories stay local.
 
 The two-turn test uses disposable level-50 teams with a fixed move.

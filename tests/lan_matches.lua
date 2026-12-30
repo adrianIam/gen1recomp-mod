@@ -17,7 +17,7 @@ love.timer={getTime=now}
 local T,Pair=part("lan_turn"),part("lan_pair")
 local Team,Rewards=part("lan_team"),part("lan_rewards")
 local Action=part("lan_action")(part("attacks"))
-local Lab=part("lan_lab")(T,Pair,part("lan_roster"),part("lan_presence"),part("lan_invite"),part("lan_exchange"))
+local Lab=part("lan_lab")(T,Pair,part("lan_roster"),part("lan_presence"),part("lan_invite"),part("lan_exchange"),part("lan_recovery"),part("lan_handoff"))
 local Q=part("questions")
 local bank=Q.read([[Topic,Question,A,B,C,D,Correct,Hint,QuestionID,Difficulty
 One,Private prompt?,x,y,z,w,B,Private hint,Q1,1
@@ -25,6 +25,8 @@ Two,Other prompt?,k,l,m,n,D,Other hint,Q2,2]])
 local encode=require("src.core.SaveSerializer").encode
 local rooms,players={},{}
 local port=0
+local cut,restored
+local Recovery=part("lan_recovery")
 local function player(slot)
   local topic=slot%2==1 and "One" or "Two"
   local roll=Q.random(710+slot)
@@ -56,12 +58,17 @@ local function player(slot)
   local udp=r.udp
   local dropped,duplicated
   r.udp=setmetatable({sendto=function(_,text,ip,dest)
+    if slot==1 and cut and not restored then return 1 end
     assert(#text<=1200 and not text:find("PRIVATE") and not text:find("HIDDEN") and not text:find("Private"))
-    if text:find("PQL6 duel",1,true) then
+    if text:find("PQL7 duel",1,true) then
       if not dropped then dropped=true;return 1 end
       if not duplicated then duplicated=true;assert(udp:sendto(text,ip,dest)) end
     end
     return udp:sendto(text,ip,dest)
+  end,receivefrom=function(_,n)
+    local text,ip,source=udp:receivefrom(n)
+    if slot==1 and cut and not restored then return nil,"timeout" end
+    return text,ip,source
   end},{__index=function(_,k) return function(_,...) return udp[k](udp,...) end end})
   if slot==1 then local _,n=r.udp:getsockname();port=tonumber(n) end
   return r
@@ -144,7 +151,7 @@ local function turn(p,j)
       q.clock.deadline=clock
     else
       if j==3 and m.turn==3 then assert(card==p.wrong and card.tried[p.crossed]) end
-      if j==4 and m.turn==2 then assert(card==p.timeout and q.clock.total==31) end
+      if j==4 and m.turn==2 then assert(card==p.timeout and q.clock.total==31,q.clock.total) end
       card.cursor=card.correct
     end
     press(m,"a")
@@ -152,7 +159,8 @@ local function turn(p,j)
   elseif phase=="summary" then
     if j==4 and m.turn==1 then
       assert(m.mine.grade=="timeout" and engine.battle.player.curMoves[1].pp==42)
-      host:setTimer(host.slots[4],31)
+      local leader=rooms[2].mode=="host" and rooms[2] or rooms[1]
+      leader:setTimer(leader.slots[4],31)
     end
     if j==3 and m.turn==2 then assert(m.retry[1] and engine.active[1]==2) end
     if j==3 and m.turn==3 then assert(m.mine.grade=="retry") end
@@ -162,18 +170,29 @@ local function turn(p,j)
 end
 for frame=1,6000 do
   tick()
+  if not cut and players[1].m.phase=="quiz" then
+    cut=clock
+    players[1].question=players[1].m.quiz.card
+  end
+  if cut and not restored and clock-cut>=9 then
+    assert(rooms[2].mode=="host" and rooms[2].hostSlot==2)
+    assert(players[1].m.quiz.card==players[1].question)
+    restored=true
+  end
   local done=0
   for j,p in ipairs(players) do
     local r=rooms[j]
     if r.invitation.phase=="complete" then done=done+1
     elseif not r.command then
       assert(r.invitation.phase=="battle",r.invitation.phase)
-      turn(p,j)
+      if Recovery.paused(r,p.m.other) then Recovery.pause(p.m,clock)
+      else Recovery.resume(p.m,clock);turn(p,j) end
     end
   end
   if done==8 then break end
   assert(frame<6000,"match stalled")
 end
+assert(restored and rooms[1].mode=="pass" and rooms[1].hostSlot==2)
 for i=1,8,2 do
   local a,b=players[i].m,players[i+1].m
   assert(a.winner==b.winner and a.turn==b.turn and a.hash==b.hash)
