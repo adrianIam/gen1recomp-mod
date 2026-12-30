@@ -1,6 +1,6 @@
 # Multiplayer validation and handoff
 
-**Stage 3 passed the [two-device map test](#live-map-test).** The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
+**Stage 4 needs a [two-device invitation test](LAN_TEST.md).** Stage 3 passed the [two-device map test](#live-map-test). The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
 
 ## Where to resume
 
@@ -10,6 +10,7 @@
 - **Paired build** — `stage1/paired-turn` at `fdd7896` adds the [two-turn test](LAN_TEST_STAGE1.md#play-two-turns) with disposable battle copies and local, temporary Quizdex profiles.
 - **Room build** — `stage2/room-timers` at `3c53770` adds numbered seats, host-confirmed timers and background membership. Its `PQL3` rooms are separate from the new map test.
 - **Map build** — `stage3/shared-presence` at `a096bb6` adds movement and facing on the current map. The tested map build used `PQL4`.
+- **Invitation build** — `stage4/invitations` at `41d6f3f` adds nearby and player-list challenges and disposable exchanges. Use `Pokequiz-Stage4-41d6f3f.zip` on both devices. Only matching `PQL5` rooms appear.
 
 ## Live Wi-Fi result
 
@@ -93,8 +94,21 @@ Tested `a096bb6` on one Linux machine with Lua 5.3.6, LuaSocket and Gen1Recomp `
 
 This is headless evidence. See the [live result](#live-map-test) for the subsequent two-device check. Distinct map IDs are separate even at connected edges. The local walking renderer is used for all remote movement. The host receives every player's plaintext location. No trainer identity, badges or story data are needed.
 
+## Stage 4 invitation results
+
+Tested `41d6f3f` on one Linux machine using Lua 5.3.6, LuaSocket and Gen1Recomp `be8cad3636df7e897daac3a1272b989f97c76e59` with synthetic data. The maintainer chose A while facing another player, local interactions first, and deferred prompts while busy. The approved scope is **disposable exchanges only**. [Reproduction commands](DEVELOPMENT.md#lan-lab-diagnostic).
+
+| Exercise | Observed result |
+| --- | --- |
+| R5, [fixture worlds](../tests/lan_world.lua) | The real Gen 1 interaction path reached the local sign with a remote avatar over it. Facing the other way on a free tile selected the correct peer. A pending request waited behind a covering battle screen, script lock and input lock. |
+| R5 and R7, [sandbox screens](../tests/lan_screens.lua) | Input-driven screens declined a 3v3 challenge for 100, accepted 6v6 for zero, and completed native TradeSession exchanges from the map and list. The list trade crossed two different fixture map IDs. Cancelling after one confirmation caused zero exchanges. Each completed trade produced one receipt per device with the expected original trainer IDs. Both unrelated in-memory playthroughs remained byte-identical throughout. |
+| R5 and R6 subsets, [loopback](../tests/lan_udp.lua) and [simulated traffic](../tests/lan_lab.lua) | A guest trade and host challenge occupied independent seats. A third invitation could not take an occupied or waiting player. A stale menu could not invite a replacement. A pair channel remained active during an exchange. Loss and duplication recovered. An earlier request could not approve a new trade. Departure after one confirmation ended the offer. |
+| Regression and D4 limits | All seven suites passed including the 105 paired trials and 96 experimental turns. The separate interrupted native save control still duplicated one party member in both write orders. The prize model still created or lost 100 units. These are expected demonstrations of unresolved risks. |
+
+The six-digit prize is a proposal for display only. No team is chosen for a competitive battle. Native confirmation and application run on locally reconstructed sample parties with no real game passed to apply. Trade completion events can reach other installed mods. The live checklist uses only Pokequiz. No durable trade, restart ownership, trade evolution or crash recovery is established by these checks.
+
 ## Next implementation check
 
-1. Stage 3 passed on two devices. Continue with the Stage 4 invitation and trading checks.
-2. Keep the full-capacity check open. Fill all eight seats on hardware, reject a ninth join and verify timer isolation. Simultaneous pairs on hardware are also unverified.
-3. Stage 4 covers nearby and player-list invitations and trading. Confirm any unresolved interaction and recovery rules before implementing them. Keep real trades and payouts disabled pending recovery policy and disposable restart tests. The lab still has no crash recovery or host migration.
+1. Run [Stage 4 on two devices](LAN_TEST.md). Check both invitation paths, prompt timing, decline, final cancellation and the two disposable exchanges. Compare parties, wallet and Quizdex totals.
+2. Keep full capacity and simultaneous pairs open for hardware validation. Fill all eight seats, try a ninth join and check timer isolation.
+3. Before Stage 5 team and move selection, confirm the [open setup decisions](MULTIPLAYER.md#decisions-still-open) with the maintainer. Keep real trades and payouts disabled until recovery policy and disposable restart tests cover interrupted writes. No host migration or crash recovery is installed.
