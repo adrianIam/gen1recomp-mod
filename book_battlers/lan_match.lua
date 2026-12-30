@@ -12,7 +12,7 @@ return function(mod,Team,Action,Engine,Quiz,learner,draw,Rewards)
     if not Rewards.affordable(game.save.money,v.cash) then room:respond("funds");return s end
     local fp=require("src.link.Fingerprint")
     local version=require("src.core.Version")
-    s.check=fp.digest(table.concat({version.engine,version.linkProtocol,fp.compute(game.data,{}),
+    s.check=fp.digest(table.concat({Team.rules,version.engine,version.linkProtocol,fp.compute(game.data,{}),
       v.size,v.cash,room.room,v.id},"|"))
     return s
   end

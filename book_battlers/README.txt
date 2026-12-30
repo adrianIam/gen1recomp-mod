@@ -44,7 +44,9 @@ receive the full amount. Use zero for a friendly match.
 Pick in order with A. First pick leads. B undoes. Press A again to
 send your team. Bring enough party members for the chosen format.
 Even fainted members can join. Only the temporary copies are healed,
-restored to full PP and set to level 50. Choose Fight, then a move.
+restored to full PP and set to level 50. PP Ups use the game's
+healing limits. Both players need the same build for this rule.
+Choose Fight, then a move.
 Answer with the arrows and A. SELECT opens the full question.
 Every chosen move asks a question. Special moves keep native effects.
 A timeout costs the turn. Switch instead of attacking to keep a retry.

@@ -8,6 +8,9 @@ local data=require("src.core.Data")
 data:load()
 require("src.core.Input"):init()
 require("src.render.Font").load(data)
+-- Test-only aliases for LAN LAB's disposable native trade adapter.
+data.pokemon.ONIX,data.pokemon.RATTATA=data.pokemon.FIXMON_A,data.pokemon.FIXMON_B
+data.moves.TACKLE=data.moves.FIX_TACKLE
 local Runtime=require("src.mods.Runtime")
 Runtime.install(require("src.mods.Events").new(),require("src.mods.Hooks").new(),{})
 local socket=require("socket")
@@ -208,6 +211,68 @@ for i=1,8,2 do
   print(a.size.."v"..a.size.." completed in "..a.turn.." turns with matched state and isolated Quizdex")
   leave(i,"complete")
 end
+-- R6, second round. The successor plays. Two trainers walk while the
+-- two matches and a native sample trade share the room.
+challenge(1,3,0)
+challenge(3,3,200)
+local Trade=part("lan_trade")
+local a,b=rooms[5],rooms[6]
+assert(a:invite(6,a.revision,0,0))
+wait(function()return b.invitation end)
+assert(b:respond("accept"))
+wait(function()return a.invitation.phase=="pick" and b.invitation.phase=="pick" end)
+local offers={Trade.new(data,5,6),Trade.new(data,6,5)}
+local function tradeMove(r,i)
+  local v,t=r.invitation,offers[i]
+  if r.command then return end
+  if v.phase=="pick" and not t.session.myPick then
+    t:pick(i)
+    assert(r:respond("pick"..i))
+  elseif v.phase=="confirm" and not t.session.myConfirm then
+    t:review(v)
+    t:confirm(true)
+    assert(r:respond("yes"))
+  elseif v.phase=="swapped" and not t.received then
+    t:finish(v)
+    assert(t.received.otId==7-i)
+  end
+end
+local observed=0
+for frame=1,6000 do
+  local x=math.floor(frame/8)%16
+  rooms[7]:sample("FIX_TOWN",16*x,64,"right")
+  rooms[8]:sample("FIX_TOWN",256-16*x,64,"left")
+  tick()
+  local done=0
+  for j=1,4 do
+    local p,r=players[j],rooms[j]
+    if r.invitation.phase=="complete" then done=done+1
+    elseif not r.command then
+      assert(r.invitation.phase=="battle")
+      turn(p,j)
+    end
+  end
+  if players[1].m.turn>=1 and players[3].m.turn>=1 then
+    tradeMove(a,1);tradeMove(b,2)
+  end
+  local others=rooms[7].nearby
+  if others and others[8] and rooms[8].nearby and rooms[8].nearby[7] then
+    assert(not others[1] and others[8].facing=="left")
+    observed=observed+1
+  end
+  if done==4 and offers[1].received and offers[2].received then break end
+  assert(frame<6000,"mixed room stalled")
+end
+assert(observed>10 and rooms[2].mode=="host" and rooms[2].verified==7)
+for j,p in ipairs(players) do
+  if j<=4 then
+    assert(p.m.hash==players[j%2==1 and j+1 or j-1].m.hash)
+    p.m:close()
+  end
+  assert(encode(p.game.save)==p.before and p.asked==p.written)
+end
+leave(1,"complete");leave(3,"complete");leave(5,"swapped")
+print("Eight clients passed two matches, a native sample trade and two moving explorers")
 for _,r in ipairs(rooms) do r:close() end
 assert(not Runtime.wantsHook("battle.turn_order"))
 
@@ -222,6 +287,11 @@ assert(not Team.decode(data,encoded:gsub("FIXMON_A","NO_MON"),6))
 assert(not Team.decode(data,encoded,3))
 assert(not pcall(Team.encode,party,{2,2,3},3))
 local team=assert(Team.decode(data,encoded,6))
+local boosted={{species="FIXMON_A",moves={{id="FIX_BIG",pp=0,ppUps=3}}}}
+data.moves.FIX_BIG={pp=40}
+local high=Team.decode(data,Team.encode(boosted,{1},1),1)
+assert(high[1].moves[1].pp==61 and boosted[1].moves[1].pp==0)
+data.moves.FIX_BIG=nil
 local Engine=part("lan_battle")(Runtime,T,part("quiz_damage"))
 local run=Engine.new(data,1,12345,team,team)
 local function decode(s) return Action.decode(run,1,s,10000,false) end

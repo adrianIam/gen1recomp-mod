@@ -1,6 +1,8 @@
 -- Only battle inputs cross the room. Exclude adventure level, HP, status,
 -- PP, XP, names, original trainer, extra mod state and unselected slots.
-local Team={}
+-- Part of the challenge handshake. An earlier test build reconstructed
+-- moves with more than 35 base PP using a different PP Up rule.
+local Team={rules="team-2"}
 local keys={"hp","attack","defense","speed","special"}
 local function id(s)
   return type(s)=="string" and #s<=24 and s:match("^[A-Z0-9_]+$")
@@ -35,6 +37,7 @@ function Team.encode(party,order,size)
 end
 
 function Team.decode(data,wire,size)
+  local maxPP=require("src.pokemon.Pokemon").maxPP
   local party={}
   for text in (wire..";"):gmatch("([^;]*);") do
     local species,values,moves=text:match("^([%w_]+),(%x+),(.+)$")
@@ -50,7 +53,7 @@ function Team.decode(data,wire,size)
       local def=id(move) and data.moves[move]
       if not def or #mon.moves==4 then return end
       up=tonumber(up)
-      table.insert(mon.moves,{id=move,ppUps=up,pp=def.pp+up*math.floor(def.pp/5)})
+      table.insert(mon.moves,{id=move,ppUps=up,pp=maxPP(def.pp,up)})
     end
     party[#party+1]=mon
   end
