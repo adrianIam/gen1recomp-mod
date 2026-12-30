@@ -1,6 +1,6 @@
 # Multiplayer validation and handoff
 
-**Stage 2 needs a [two-device room test](LAN_TEST.md).** The [automated room checks](#stage-2-room-results) passed on one machine. Stage 1 already passed the [live Pair test](#live-pair-test) and the maintainer confirmed Quizdex was unchanged.
+**Stage 2 passed on two devices.** The [room test](#live-room-test) is complete for two players. Eight-device capacity and the ninth join attempt remain verified on loopback only.
 
 ## Where to resume
 
@@ -61,6 +61,10 @@ Tested mod `fdd7896` (includes focus fix `b8635e4`), based on `prototype/lan-lab
 
 **Engine findings.** No upstream edit was required for this limited check. The [adapter](../book_battlers/lan_battle.lua) feeds only an agreed ordinary move to each native simulation. Native action packets still lack quiz metadata. The adapter relies on internal queue state, turn signatures and a temporary instance wrapper for timeouts. A full battle needs integration for switching, forced actions, replacement, compatibility negotiation and battle completion. The lab uses fixed moves and temporary profiles, with no persistent progression. Same-socket retry cannot restore a crashed process or reconcile independent saves.
 
+## Live room test
+
+The maintainer reported that all tests on two devices completed successfully for [Stage 2](LAN_TEST.md), supplied as `Pokequiz-Stage2-3c53770.zip`. The checklist covered joining, timer confirmation, focus, returning from the map, changes during play, retry timing, leaving, rejoining and solo isolation. No device details or individual screen values were supplied. The separate capacity check requires more devices.
+
 ## Stage 2 room results
 
 Tested `3c53770` on one Linux machine with Lua 5.3.6, LuaSocket and the same pinned Gen1Recomp fixtures. The host confirms each timer, including their own, before that player can pair. The editor starts at 10 seconds. Changes take effect on the affected player's next turn, including retries. [Reproduction commands](DEVELOPMENT.md#lan-lab-diagnostic).
@@ -74,6 +78,6 @@ Tested `3c53770` on one Linux machine with Lua 5.3.6, LuaSocket and the same pin
 
 ## Next implementation check
 
-1. Use the [Stage 2 checklist](LAN_TEST.md) for wrong PIN, focus, pending seats, returning from the map, live timer edits, leaving and rejoining. Compare both SYNC summaries and verify solo settings, real parties and Quizdex. Physical displays, operating system permissions and Wi-Fi have yet to be checked with this build.
+1. Start Stage 3 with R4. Check that two players can see each other, walk through one another, change maps and disconnect without affecting local story progress.
 2. To complete the capacity check, use eight physical devices including the playing host, attempt a ninth join and verify that changing one timer leaves the other seven alone. Simultaneous pairs on hardware are still unverified.
 3. Shared movement is Stage 3. The room currently carries no map positions. Before implementing team or move selection, confirm the [open decisions](MULTIPLAYER.md#decisions-still-open). The 60-second lab expiry removes a seat and awards nothing. Host migration, durable reconnects and settlement remain future work. Keep real trades and payouts disabled pending recovery policy and disposable restart tests.

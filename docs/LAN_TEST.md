@@ -1,6 +1,6 @@
 # Stage 2 Wi-Fi test · rooms and timers
 
-**Next check on two devices** · Allow about five minutes. Stage 1 already passed on hardware. This build adds numbered players, host-confirmed timers and a room that stays connected while you return to your game.
+**Passed on two devices.** The maintainer reported all two-device checks passed. The full-capacity check is still pending on hardware. Stage 1 already passed on hardware. This build adds numbered players, host-confirmed timers and a room that stays connected while you return to your game.
 
 ## Set up
 
