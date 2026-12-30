@@ -2,7 +2,7 @@
 
 [Gameplay decisions](MULTIPLAYER.md) · [Proposed architecture](MULTIPLAYER_ARCHITECTURE.md) · [Test plan](MULTIPLAYER_TESTING.md)
 
-**Stage 2 passed [on two devices](MULTIPLAYER_VALIDATION.md#live-room-test).** The lab supports eight numbered seats and host-confirmed timers. The eight-player and ninth join checks have only run on one machine. Stage 3 movement, facing, crossing paths and map changes await a [two-device check](LAN_TEST.md). Both the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) and the [two-device Pair test](MULTIPLAYER_VALIDATION.md#live-pair-test) passed. The [automated checks](MULTIPLAYER_VALIDATION.md#paired-integration-results) covered concurrent pairs and identified unsafe interrupted writes. Keep persistent transfers disabled pending recovery work. The released mod remains v0.6.0.
+**Stage 2 passed [on two devices](MULTIPLAYER_VALIDATION.md#live-room-test).** The lab supports eight numbered seats and host-confirmed timers. The eight-player and ninth join checks have only run on one machine. Stage 3 movement, facing, crossing paths and map changes [passed on two devices](MULTIPLAYER_VALIDATION.md#live-map-test). Both the [offline Wi-Fi check](MULTIPLAYER_VALIDATION.md#live-wi-fi-result) and the [two-device Pair test](MULTIPLAYER_VALIDATION.md#live-pair-test) passed. The [automated checks](MULTIPLAYER_VALIDATION.md#paired-integration-results) covered concurrent pairs and identified unsafe interrupted writes. Keep persistent transfers disabled pending recovery work. The released mod remains v0.6.0.
 
 ## Start with the uncertainties
 

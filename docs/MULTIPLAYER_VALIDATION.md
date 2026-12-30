@@ -1,6 +1,6 @@
 # Multiplayer validation and handoff
 
-**Stage 3 needs a [two-device map test](LAN_TEST.md).** The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
+**Stage 3 passed the [two-device map test](#live-map-test).** The [Stage 2 room test](#live-room-test) passed on two devices. Eight-device capacity and the ninth join attempt remain verified on loopback only.
 
 ## Where to resume
 
@@ -77,6 +77,10 @@ Tested `3c53770` on one Linux machine with Lua 5.3.6, LuaSocket and the same pin
 | [Engine sandbox](../tests/lan_screens.lua) | Opening LAN LAB alone created no sockets. A guest joined while the host menu was closed. Both game loops ran 65 simulated seconds with the menus closed. During the first question the host raised the guest timer to 30. The original 10-second timeout stood. The SYNC summaries showed 30/10 then 30/30 on both sides. A timeout while viewing the list, rematch, cancellation and socket cleanup passed. |
 | [Paired engine](../tests/lan_paired.lua) and regression | 105 mirrored trials passed. Two concurrent engine pairs on four local sockets kept their original timers and used the new allowances on fresh questions, wrong-answer retries and timeout retries. Quizdex and the 96 experimental turns passed. The 24 unilateral tie rolls and unsafe trade and prize interruption controls still reproduced. |
 
+## Live map test
+
+The maintainer reported that all tests on two devices passed for [Stage 3](LAN_TEST.md) using the supplied `Pokequiz-Stage3-a096bb6.zip` build. The checklist covered avatars without labels, movement and facing, walking through one another, local interactions, map changes, rejoining, disconnection and separate progress. Device models, engine versions and individual observations were not reported. Eight-device checks remain outstanding.
+
 ## Stage 3 presence results
 
 Tested `a096bb6` on one Linux machine with Lua 5.3.6, LuaSocket and Gen1Recomp `be8cad3636df7e897daac3a1272b989f97c76e59`. The maintainer chose walking avatars without numbers above them. [Reproduction commands](DEVELOPMENT.md#paired-engine-check).
@@ -87,10 +91,10 @@ Tested `a096bb6` on one Linux machine with Lua 5.3.6, LuaSocket and Gen1Recomp `
 | [Eight local sockets](../tests/lan_udp.lua) and [simulated traffic](../tests/lan_lab.lua) | Each participant saw the other seven. Splitting the room between two maps produced only same-map views, including among guests away from the host. A replacement did not inherit a position. Lost updates recovered. Duplicate, malformed, wrong-sender and previous-visit packets were ignored. Dropping movement traffic hid old positions while room heartbeats continued. |
 | Regression | The sandbox loaded the mod and kept positions current with the room screens open and closed. Quizdex, PIN, timer and concurrent pair tests passed. The 96 experimental turns and 105 paired trials still passed. The interrupted trade and prize controls still demonstrated unsafe writes. |
 
-This is headless evidence. Physical Wi-Fi latency, smoothness and actual display quality still need the [map checklist](LAN_TEST.md). Distinct map IDs are separate even at connected edges. The local walking renderer is used for all remote movement. The host receives every player's plaintext location. No trainer identity, badges or story data are needed.
+This is headless evidence. See the [live result](#live-map-test) for the subsequent two-device check. Distinct map IDs are separate even at connected edges. The local walking renderer is used for all remote movement. The host receives every player's plaintext location. No trainer identity, badges or story data are needed.
 
 ## Next implementation check
 
-1. Run [Stage 3 on two devices](LAN_TEST.md) and record movement, interaction with local objects, map transitions, leaving and rejoining. Check local story progress independently on both saves.
+1. Stage 3 passed on two devices. Continue with the Stage 4 invitation and trading checks.
 2. Keep the full-capacity check open. Fill all eight seats on hardware, reject a ninth join and verify timer isolation. Simultaneous pairs on hardware are also unverified.
 3. Stage 4 covers nearby and player-list invitations and trading. Confirm any unresolved interaction and recovery rules before implementing them. Keep real trades and payouts disabled pending recovery policy and disposable restart tests. The lab still has no crash recovery or host migration.

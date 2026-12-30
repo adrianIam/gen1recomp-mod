@@ -1,6 +1,6 @@
 # Stage 3 Wi-Fi test · meeting on the map
 
-**Next check on two devices** · Allow about five minutes. This checks movement, map changes and local story progress. The Stage 2 room and timer checklist already passed on two devices.
+**Passed on two devices.** The maintainer reported all two-device checks passed. This checks movement, map changes and local story progress. The Stage 2 room and timer checklist already passed on two devices.
 
 ## Set up
 
